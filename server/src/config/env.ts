@@ -21,7 +21,7 @@ const getEnvVar = (key: string, fallback?: string): string => {
 
 export const env: EnvConfig = {
   nodeEnv: getEnvVar('NODE_ENV', 'development'),
-  port: Number(getEnvVar('PORT', '5000')),
+  port: Number(getEnvVar('PORT', '9001')),
   mongoUri: getEnvVar('MONGO_URI', 'mongodb://127.0.0.1:27017/pinky-ponky'),
   jwtSecret: getEnvVar('JWT_SECRET'),
   jwtExpiresIn: getEnvVar('JWT_EXPIRES_IN', '7d'),
