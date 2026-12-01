@@ -1,0 +1,37 @@
+@use '../styles/variables' as *;
+
+.online-status {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+
+  &__dot {
+    display: inline-block;
+    border-radius: $radius-full;
+
+    &--sm {
+      width: 10px;
+      height: 10px;
+      border: 2px solid var(--bg-surface);
+    }
+
+    &--md {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--bg-surface);
+    }
+
+    &--online {
+      background-color: var(--status-online);
+    }
+
+    &--offline {
+      background-color: var(--status-offline);
+    }
+  }
+
+  &__label {
+    font-size: $font-size-xs;
+    color: var(--text-secondary);
+  }
+}

@@ -1,0 +1,78 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { AuthLayout } from '../layouts/AuthLayout';
+import { getApiErrorMessage } from '../services/api';
+import './AuthPages.scss';
+
+export const LoginPage = () => {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const { showToast } = useToast();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password.trim()) {
+      setError('Please enter both email and password.');
+      return;
+    }
+
+    setError('');
+    setIsSubmitting(true);
+    try {
+      await login({ email: email.trim(), password });
+      showToast('Welcome back!', 'success');
+      navigate('/');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to sign in.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthLayout title="Welcome back" subtitle="Sign in to continue to your conversations">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <ErrorMessage message={error} />
+
+        <div className="auth-form__group">
+          <label htmlFor="login-email">Email</label>
+          <input
+            id="login-email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="auth-form__group">
+          <label htmlFor="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+
+        <button type="submit" className="auth-form__submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Signing in...' : 'Sign In'}
+        </button>
+
+        <p className="auth-form__footer">
+          Don&apos;t have an account? <Link to="/register">Create one</Link>
+        </p>
+      </form>
+    </AuthLayout>
+  );
+};

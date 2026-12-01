@@ -1,0 +1,51 @@
+@use '../styles/variables' as *;
+
+.message-input {
+  display: flex;
+  align-items: flex-end;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+
+  &__field {
+    flex: 1;
+    resize: none;
+    max-height: 120px;
+    padding: $space-3 $space-4;
+    border-radius: $radius-xl;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-alt);
+    color: var(--text-primary);
+    font-size: $font-size-sm;
+    outline: none;
+    transition: border-color $transition-fast;
+
+    &::placeholder {
+      color: var(--text-muted);
+    }
+
+    &:focus {
+      border-color: var(--accent-primary);
+    }
+  }
+
+  &__send {
+    padding: $space-3 $space-5;
+    border-radius: $radius-full;
+    background-color: var(--accent-primary);
+    color: var(--text-on-accent);
+    font-size: $font-size-sm;
+    font-weight: 600;
+    transition: background-color $transition-fast, opacity $transition-fast;
+
+    &:hover:not(:disabled) {
+      background-color: var(--accent-primary-hover);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
