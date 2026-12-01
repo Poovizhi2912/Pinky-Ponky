@@ -6,16 +6,19 @@ import mongoose from 'mongoose';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import authRoutes from './routes/auth.routes';
+import conversationRoutes from './routes/conversation.routes';
+import messageRoutes from './routes/message.routes';
+import userRoutes from './routes/user.routes';
 
 export const createApp = (): Application => {
   const app = express();
 
   const allowedOrigins = env.clientUrl.split(',').map((origin) => origin.trim());
-  if (env.nodeEnv === 'development' && !allowedOrigins.includes('http://localhost:5174')) {
-    allowedOrigins.push('http://localhost:5174');
+  if (env.nodeEnv === 'development' && !allowedOrigins.includes('http://localhost:9912')) {
+    allowedOrigins.push('http://localhost:9912');
   }
 
-  app.use(helmet());
+  app.use(helmet());  
   app.use(
     cors({
       origin: allowedOrigins,
@@ -47,6 +50,9 @@ export const createApp = (): Application => {
   });
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/users', userRoutes);
+  app.use('/api/conversations', conversationRoutes);
+  app.use('/api/messages', messageRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

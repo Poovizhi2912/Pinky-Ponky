@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -9,6 +9,8 @@ import './AuthPages.scss';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectPath = searchParams.get('redirect') || '/';
   const { login } = useAuth();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
@@ -28,13 +30,16 @@ export const LoginPage = () => {
     try {
       await login({ email: email.trim(), password });
       showToast('Welcome back!', 'success');
-      navigate('/');
+      navigate(redirectPath, { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to sign in.'));
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const registerHref =
+    redirectPath !== '/' ? `/register?redirect=${encodeURIComponent(redirectPath)}` : '/register';
 
   return (
     <AuthLayout title="Welcome back" subtitle="Sign in to continue to your conversations">
@@ -70,7 +75,7 @@ export const LoginPage = () => {
         </button>
 
         <p className="auth-form__footer">
-          Don&apos;t have an account? <Link to="/register">Create one</Link>
+          Don&apos;t have an account? <Link to={registerHref}>Create one</Link>
         </p>
       </form>
     </AuthLayout>

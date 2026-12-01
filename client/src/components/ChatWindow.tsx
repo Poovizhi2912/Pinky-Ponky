@@ -13,6 +13,9 @@ interface ChatWindowProps {
   messages: Message[];
   currentUserId: string;
   isLoadingMessages?: boolean;
+  hasMoreMessages?: boolean;
+  isLoadingOlder?: boolean;
+  onLoadOlder?: () => void;
   isPeerTyping?: boolean;
   onSendMessage: (content: string) => void;
   onTyping?: (isTyping: boolean) => void;
@@ -25,6 +28,9 @@ export const ChatWindow = ({
   messages,
   currentUserId,
   isLoadingMessages = false,
+  hasMoreMessages = false,
+  isLoadingOlder = false,
+  onLoadOlder,
   isPeerTyping = false,
   onSendMessage,
   onTyping,
@@ -108,14 +114,28 @@ export const ChatWindow = ({
             <p>No messages yet. Say hello!</p>
           </div>
         ) : (
-          messages.map((msg) => (
-            <MessageBubble
-              key={msg._id}
-              message={msg}
-              isOwn={msg.senderId === currentUserId}
-              peerId={peer?._id}
-            />
-          ))
+          <>
+            {hasMoreMessages && onLoadOlder && (
+              <div className="chat-window__load-more">
+                <button
+                  type="button"
+                  className="chat-window__load-more-btn"
+                  onClick={onLoadOlder}
+                  disabled={isLoadingOlder}
+                >
+                  {isLoadingOlder ? 'Loading...' : 'Load older messages'}
+                </button>
+              </div>
+            )}
+            {messages.map((msg) => (
+              <MessageBubble
+                key={msg._id}
+                message={msg}
+                isOwn={msg.senderId === currentUserId}
+                peerId={peer?._id}
+              />
+            ))}
+          </>
         )}
 
         {isPeerTyping && <TypingIndicator userName={peer?.name} />}

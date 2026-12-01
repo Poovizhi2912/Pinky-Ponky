@@ -21,7 +21,8 @@ export const ProfileCard = ({ user, compact = false }: ProfileCardProps) => {
       />
       <div className="profile-card__identity">
         <h3 className="profile-card__name">{user.name}</h3>
-        <p className="profile-card__email">{user.email}</p>
+        <p className="profile-card__username">@{user.username}</p>
+        {user.email && <p className="profile-card__email">{user.email}</p>}
         <div className="profile-card__status">
           <OnlineStatus isOnline={user.isOnline} showLabel />
           {!user.isOnline && (

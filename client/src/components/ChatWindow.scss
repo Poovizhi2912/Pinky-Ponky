@@ -123,4 +123,31 @@
     color: var(--text-muted);
     font-size: $font-size-sm;
   }
+
+  &__load-more {
+    display: flex;
+    justify-content: center;
+    padding-bottom: $space-2;
+  }
+
+  &__load-more-btn {
+    padding: $space-1 $space-4;
+    border-radius: $radius-full;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: $font-size-xs;
+    font-weight: 600;
+    transition: background-color $transition-fast;
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
 }

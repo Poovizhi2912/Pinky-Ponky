@@ -30,6 +30,12 @@
     color: var(--text-primary);
   }
 
+  &__username {
+    font-size: $font-size-xs;
+    font-weight: 600;
+    color: var(--accent-primary);
+  }
+
   &__email {
     font-size: $font-size-sm;
     color: var(--text-secondary);

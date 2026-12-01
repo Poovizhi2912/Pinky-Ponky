@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -9,9 +9,12 @@ import './AuthPages.scss';
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectPath = searchParams.get('redirect') || '/';
   const { register } = useAuth();
   const { showToast } = useToast();
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,23 +22,34 @@ export const RegisterPage = () => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || password.length < 6) {
-      setError('Please enter your name, email, and a password of at least 6 characters.');
+    const trimmedUsername = username.trim().toLowerCase();
+    if (!name.trim() || trimmedUsername.length < 3 || !email.trim() || password.length < 6) {
+      setError(
+        'Please enter your name, a username (3+ chars), email, and a password of at least 6 characters.',
+      );
       return;
     }
 
     setError('');
     setIsSubmitting(true);
     try {
-      await register({ name: name.trim(), email: email.trim(), password });
+      await register({
+        name: name.trim(),
+        username: trimmedUsername,
+        email: email.trim(),
+        password,
+      });
       showToast('Account created successfully!', 'success');
-      navigate('/');
+      navigate(redirectPath, { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to create account.'));
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const loginHref =
+    redirectPath !== '/' ? `/login?redirect=${encodeURIComponent(redirectPath)}` : '/login';
 
   return (
     <AuthLayout title="Create an account" subtitle="Join Pinky-Ponky and start chatting">
@@ -50,6 +64,18 @@ export const RegisterPage = () => {
             placeholder="Alex Rivera"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="auth-form__group">
+          <label htmlFor="register-username">Username</label>
+          <input
+            id="register-username"
+            type="text"
+            placeholder="alex.rivera"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             required
           />
         </div>
@@ -83,7 +109,7 @@ export const RegisterPage = () => {
         </button>
 
         <p className="auth-form__footer">
-          Already have an account? <Link to="/login">Sign in</Link>
+          Already have an account? <Link to={loginHref}>Sign in</Link>
         </p>
       </form>
     </AuthLayout>

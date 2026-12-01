@@ -3,6 +3,7 @@ import { useTheme } from '../context/ThemeContext';
 import type { Conversation, User } from '../types/chat.types';
 import { Avatar } from './Avatar';
 import { ConversationList } from './ConversationList';
+import { LoadingSpinner } from './LoadingSpinner';
 import { UserSearch } from './UserSearch';
 import './Sidebar.scss';
 
@@ -13,6 +14,9 @@ interface SidebarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onSelectConversation: (conversation: Conversation) => void;
+  searchResults?: User[];
+  isSearchingUsers?: boolean;
+  onStartChat?: (user: User) => void;
   isLoading?: boolean;
 }
 
@@ -23,9 +27,13 @@ export const Sidebar = ({
   searchQuery,
   onSearchChange,
   onSelectConversation,
+  searchResults = [],
+  isSearchingUsers = false,
+  onStartChat,
   isLoading = false,
 }: SidebarProps) => {
   const { theme, toggleTheme } = useTheme();
+  const hasSearch = searchQuery.trim().length > 0;
 
   return (
     <aside className="sidebar">
@@ -55,6 +63,44 @@ export const Sidebar = ({
         <UserSearch value={searchQuery} onChange={onSearchChange} />
       </div>
 
+      {hasSearch && onStartChat && (
+        <div className="sidebar__people">
+          <div className="sidebar__section-title">People</div>
+          {isSearchingUsers ? (
+            <div className="sidebar__people-state">
+              <LoadingSpinner size="sm" label="Searching users..." />
+            </div>
+          ) : searchResults.length === 0 ? (
+            <div className="sidebar__people-state">No matching users found</div>
+          ) : (
+            <div className="sidebar__people-list">
+              {searchResults.map((person) => (
+                <div key={person._id} className="sidebar__person-item">
+                  <Avatar
+                    name={person.name}
+                    src={person.profilePicture}
+                    size="sm"
+                    isOnline={person.isOnline}
+                    showStatus
+                  />
+                  <div className="sidebar__person-meta">
+                    <span className="sidebar__person-name">{person.name}</span>
+                    <span className="sidebar__person-username">@{person.username}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="sidebar__message-btn"
+                    onClick={() => onStartChat(person)}
+                  >
+                    Message
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <ConversationList
         conversations={conversations}
         currentUserId={currentUser._id}
@@ -74,7 +120,7 @@ export const Sidebar = ({
           />
           <div className="sidebar__user-meta">
             <span className="sidebar__user-name">{currentUser.name}</span>
-            <span className="sidebar__user-sub">View profile</span>
+            <span className="sidebar__user-sub">@{currentUser.username}</span>
           </div>
         </Link>
       </footer>
