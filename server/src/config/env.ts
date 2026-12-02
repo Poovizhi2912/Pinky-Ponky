@@ -21,9 +21,26 @@ const getEnvVar = (key: string, fallback?: string): string => {
 
 export const env: EnvConfig = {
   nodeEnv: getEnvVar('NODE_ENV', 'development'),
-  port: Number(getEnvVar('PORT', '9001')),
-  mongoUri: getEnvVar('MONGO_URI', 'mongodb://127.0.0.1:27017/pinky-ponky'),
+  port: Number(getEnvVar('PORT', '5000')),
+  mongoUri: getEnvVar('MONGODB_URI'),
   jwtSecret: getEnvVar('JWT_SECRET'),
   jwtExpiresIn: getEnvVar('JWT_EXPIRES_IN', '7d'),
-  clientUrl: getEnvVar('CLIENT_URL', 'http://localhost:9912'),
+  clientUrl: getEnvVar('CLIENT_URL', 'http://localhost:5173'),
+};
+
+export const getAllowedOrigins = (): string[] => {
+  const origins = env.clientUrl
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (env.nodeEnv === 'development') {
+    for (const devOrigin of ['http://localhost:5173', 'http://localhost:9912']) {
+      if (!origins.includes(devOrigin)) {
+        origins.push(devOrigin);
+      }
+    }
+  }
+
+  return origins;
 };

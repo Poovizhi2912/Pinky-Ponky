@@ -2,7 +2,7 @@ import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import { createApp } from './app';
 import { connectDatabase } from './config/db';
-import { env } from './config/env';
+import { env, getAllowedOrigins } from './config/env';
 import { initSocketServer } from './sockets';
 
 const startServer = async (): Promise<void> => {
@@ -11,22 +11,17 @@ const startServer = async (): Promise<void> => {
   const app = createApp();
   const httpServer = http.createServer(app);
 
-  const allowedOrigins = env.clientUrl.split(',').map((origin) => origin.trim());
-  if (env.nodeEnv === 'development' && !allowedOrigins.includes('http://localhost:9912')) {
-    allowedOrigins.push('http://localhost:9912');
-  }   
-
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: allowedOrigins,
+      origin: getAllowedOrigins(),
       credentials: true,
     },
   });
 
   initSocketServer(io);
 
-  httpServer.listen(env.port, () => {
-    console.log(`Server listening on http://localhost:${env.port} (${env.nodeEnv})`);
+  httpServer.listen(env.port, '0.0.0.0', () => {
+    console.log(`Server listening on http://0.0.0.0:${env.port} (${env.nodeEnv})`);
   });
 };
 

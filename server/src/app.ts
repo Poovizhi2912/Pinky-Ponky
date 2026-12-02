@@ -3,7 +3,7 @@ import express, { Application, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
-import { env } from './config/env';
+import { env, getAllowedOrigins } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import authRoutes from './routes/auth.routes';
 import conversationRoutes from './routes/conversation.routes';
@@ -13,15 +13,10 @@ import userRoutes from './routes/user.routes';
 export const createApp = (): Application => {
   const app = express();
 
-  const allowedOrigins = env.clientUrl.split(',').map((origin) => origin.trim());
-  if (env.nodeEnv === 'development' && !allowedOrigins.includes('http://localhost:9912')) {
-    allowedOrigins.push('http://localhost:9912');
-  }
-
-  app.use(helmet());  
+  app.use(helmet());
   app.use(
     cors({
-      origin: allowedOrigins,
+      origin: getAllowedOrigins(),
       credentials: true,
     }),
   );
@@ -39,12 +34,13 @@ export const createApp = (): Application => {
   app.use(express.urlencoded({ extended: true }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    const dbState = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
-    res.status(200).json({
-      success: true,
+    const isConnected = mongoose.connection.readyState === 1;
+    res.status(isConnected ? 200 : 503).json({
+      success: isConnected,
+      status: isConnected ? 'ok' : 'degraded',
       service: 'pinky-ponky-server',
       environment: env.nodeEnv,
-      database: dbState,
+      database: isConnected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
     });
   });
