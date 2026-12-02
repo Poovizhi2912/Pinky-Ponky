@@ -35,7 +35,7 @@ export const getAllowedOrigins = (): string[] => {
     .filter(Boolean);
 
   if (env.nodeEnv === 'development') {
-    for (const devOrigin of ['http://localhost:5173', 'http://localhost:9912']) {
+    for (const devOrigin of ['http://localhost:5173', 'http://localhost:5000', 'http://localhost:9912']) {
       if (!origins.includes(devOrigin)) {
         origins.push(devOrigin);
       }

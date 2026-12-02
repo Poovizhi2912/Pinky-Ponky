@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { SOCKET_URL } from '../config/env';
 import { useAuth } from './AuthContext';
 
 interface SocketContextValue {
@@ -8,8 +9,6 @@ interface SocketContextValue {
 }
 
 const SocketContext = createContext<SocketContextValue | undefined>(undefined);
-
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:9001';
 
 export const SocketProvider = ({ children }: { children: ReactNode }) => {
   const { token, isAuthenticated } = useAuth();
