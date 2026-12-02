@@ -29,29 +29,3 @@ export const env: EnvConfig = {
 };
 
 export const normalizeOrigin = (origin: string): string => origin.trim().replace(/\/+$/, '');
-
-export const getAllowedOrigins = (): string[] => {
-  const origins = env.clientUrl
-    .split(',')
-    .map(normalizeOrigin)
-    .filter(Boolean);
-
-  if (env.nodeEnv === 'development') {
-    for (const devOrigin of ['http://localhost:5173', 'http://localhost:5000', 'http://localhost:9912']) {
-      if (!origins.includes(devOrigin)) {
-        origins.push(devOrigin);
-      }
-    }
-  }
-
-  return origins;
-};
-
-/** Origins from CLIENT_URL plus localhost hosts in development (no wildcards). */
-export const isOriginAllowed = (origin: string | undefined): boolean => {
-  if (!origin) {
-    // Same-origin or non-browser clients (health checks, curl).
-    return true;
-  }
-  return getAllowedOrigins().includes(normalizeOrigin(origin));
-};

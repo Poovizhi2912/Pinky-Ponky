@@ -14,6 +14,7 @@ export const createApp = (): Application => {
   const app = express();
 
   app.use(corsMiddleware);
+  app.options(/.*/, corsMiddleware);
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },

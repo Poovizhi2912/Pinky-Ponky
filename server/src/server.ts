@@ -2,8 +2,9 @@ import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import { createApp } from './app';
 import { connectDatabase } from './config/db';
-import { corsCredentialsEnabled } from './middleware/cors.middleware';
-import { env, getAllowedOrigins } from './config/env';
+import { getAllowedOrigins } from './config/cors.origins';
+import { corsCredentialsEnabled, socketIoCorsOrigin } from './middleware/cors.middleware';
+import { env } from './config/env';
 import { initSocketServer } from './sockets';
 
 const startServer = async (): Promise<void> => {
@@ -14,7 +15,7 @@ const startServer = async (): Promise<void> => {
 
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: getAllowedOrigins(),
+      origin: socketIoCorsOrigin,
       credentials: corsCredentialsEnabled,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
