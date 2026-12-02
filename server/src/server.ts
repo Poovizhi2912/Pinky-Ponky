@@ -6,6 +6,7 @@ import { getAllowedOrigins } from './config/cors.origins';
 import { corsCredentialsEnabled, socketIoCorsOrigin } from './middleware/cors.middleware';
 import { env } from './config/env';
 import { initSocketServer } from './sockets';
+import { setSocketServer } from './sockets/io.registry';
 
 const startServer = async (): Promise<void> => {
   await connectDatabase();
@@ -22,6 +23,7 @@ const startServer = async (): Promise<void> => {
     },
   });
 
+  setSocketServer(io);
   initSocketServer(io);
 
   const allowedOrigins = getAllowedOrigins();

@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { ProfileCard } from '../components/ProfileCard';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiErrorMessage } from '../services/api';
+import { uploadProfileAvatarRequest } from '../services/upload.service';
 import { updateProfileRequest } from '../services/user.service';
 import type { User } from '../types/chat.types';
 import './SubPages.scss';
@@ -18,6 +19,8 @@ export const ProfilePage = () => {
   const [profilePicture, setProfilePicture] = useState(user?.profilePicture ?? '');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   if (!user) return null;
 
@@ -40,6 +43,28 @@ export const ProfilePage = () => {
     }
   };
 
+  const handleAvatarPick = async (file: File | undefined) => {
+    if (!file) return;
+    setIsUploadingAvatar(true);
+    setError('');
+    try {
+      const uploaded = await uploadProfileAvatarRequest(file);
+      setProfilePicture(uploaded.url);
+      showToast('Photo uploaded — save profile to apply everywhere.', 'info');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Failed to upload photo. Use JPG, PNG, or WebP (max 5 MB).'), 'error');
+    } finally {
+      setIsUploadingAvatar(false);
+      if (avatarInputRef.current) {
+        avatarInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setProfilePicture('');
+  };
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -52,6 +77,7 @@ export const ProfilePage = () => {
         profilePicture: profilePicture.trim(),
       });
       setUser(updated);
+      setProfilePicture(updated.profilePicture ?? '');
       showToast('Profile updated!', 'success');
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to update profile.'));
@@ -97,6 +123,54 @@ export const ProfilePage = () => {
           <ErrorMessage message={error} />
 
           <div className="subpage__field">
+            <label>Profile photo</label>
+            <div className="profile-photo-editor">
+              <input
+                ref={avatarInputRef}
+                type="file"
+                className="profile-photo-editor__input"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(e) => void handleAvatarPick(e.target.files?.[0])}
+              />
+              <div className="profile-photo-editor__actions">
+                <button
+                  type="button"
+                  className="subpage__btn subpage__btn--secondary"
+                  disabled={isUploadingAvatar || isSaving}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  {isUploadingAvatar ? 'Uploading...' : 'Upload photo'}
+                </button>
+                {profilePicture && (
+                  <button
+                    type="button"
+                    className="subpage__btn subpage__btn--secondary"
+                    disabled={isUploadingAvatar || isSaving}
+                    onClick={handleRemovePhoto}
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+              <p className="profile-photo-editor__hint">JPG, PNG, WebP, or GIF · max 5 MB</p>
+            </div>
+          </div>
+
+          <div className="subpage__field">
+            <label htmlFor="profile-avatar">Or paste image URL</label>
+            <input
+              id="profile-avatar"
+              type="url"
+              placeholder="https://example.com/avatar.jpg"
+              value={profilePicture.startsWith('/api/') ? '' : profilePicture}
+              onChange={(e) => setProfilePicture(e.target.value)}
+            />
+            {profilePicture.startsWith('/api/') && (
+              <p className="profile-photo-editor__hint">Using uploaded photo (save to keep).</p>
+            )}
+          </div>
+
+          <div className="subpage__field">
             <label htmlFor="profile-name">Display Name</label>
             <input
               id="profile-name"
@@ -119,17 +193,6 @@ export const ProfilePage = () => {
           </div>
 
           <div className="subpage__field">
-            <label htmlFor="profile-avatar">Avatar Image URL</label>
-            <input
-              id="profile-avatar"
-              type="url"
-              placeholder="https://example.com/avatar.jpg"
-              value={profilePicture}
-              onChange={(e) => setProfilePicture(e.target.value)}
-            />
-          </div>
-
-          <div className="subpage__field">
             <label htmlFor="profile-bio">Bio</label>
             <textarea
               id="profile-bio"
@@ -139,7 +202,7 @@ export const ProfilePage = () => {
             />
           </div>
 
-          <button type="submit" className="subpage__btn" disabled={isSaving}>
+          <button type="submit" className="subpage__btn" disabled={isSaving || isUploadingAvatar}>
             {isSaving ? 'Saving...' : 'Save Changes'}
           </button>
         </form>

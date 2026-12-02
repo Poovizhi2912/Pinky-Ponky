@@ -1,12 +1,78 @@
 @use '../styles/variables' as *;
 
+.message-input__file-input {
+  display: none;
+}
+
+.message-input-wrap {
+  position: relative;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.message-input__reply-preview {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-2 $space-4 0;
+}
+
+.message-input__reply-text {
+  flex: 1;
+  min-width: 0;
+  padding-left: $space-3;
+  border-left: 3px solid var(--accent-primary);
+
+  p {
+    margin: 2px 0 0;
+    font-size: $font-size-sm;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.message-input__reply-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.message-input__reply-clear {
+  font-size: 20px;
+  line-height: 1;
+  padding: $space-1 $space-2;
+  color: var(--text-muted);
+}
+
 .message-input {
   display: flex;
   align-items: flex-end;
   gap: $space-3;
   padding: $space-3 $space-4;
-  border-top: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
+  &__tools {
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+  }
+
+  &__tool {
+    padding: $space-2 $space-2;
+    border-radius: $radius-md;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: background-color $transition-fast, color $transition-fast;
+
+    &--active,
+    &:hover {
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+    }
+  }
 
   &__field {
     flex: 1;

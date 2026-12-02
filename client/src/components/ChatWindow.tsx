@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
-import type { Conversation, Message, User } from '../types/chat.types';
+import { useEffect, useRef, useState } from 'react';
+import type { Conversation, Message, ReplyDraft, User } from '../types/chat.types';
 import { formatLastSeen } from '../utils/formatTime';
 import { Avatar } from './Avatar';
 import { LoadingSpinner } from './LoadingSpinner';
 import { MessageBubble } from './MessageBubble';
-import { MessageInput } from './MessageInput';
+import { MessageInput, type OutgoingMessage } from './MessageInput';
 import { TypingIndicator } from './TypingIndicator';
 import './ChatWindow.scss';
 
@@ -17,8 +17,10 @@ interface ChatWindowProps {
   isLoadingOlder?: boolean;
   onLoadOlder?: () => void;
   isPeerTyping?: boolean;
-  onSendMessage: (content: string) => void;
+  onSendMessage: (payload: OutgoingMessage) => void;
   onTyping?: (isTyping: boolean) => void;
+  onDeleteMessage?: (message: Message, scope: 'me' | 'everyone') => void;
+  onComposerError?: (message: string) => void;
   onBackMobile?: () => void;
   onToggleDetails?: () => void;
 }
@@ -34,14 +36,48 @@ export const ChatWindow = ({
   isPeerTyping = false,
   onSendMessage,
   onTyping,
+  onDeleteMessage,
+  onComposerError,
   onBackMobile,
   onToggleDetails,
 }: ChatWindowProps) => {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const [replyDraft, setReplyDraft] = useState<ReplyDraft | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isPeerTyping]);
+
+  useEffect(() => {
+    setReplyDraft(null);
+  }, [conversation?._id]);
+
+  const scrollToMessage = (messageId: string) => {
+    document.getElementById(`message-${messageId}`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  };
+
+  const handleReply = (message: Message, selectedSnippet?: string) => {
+    let snippet = selectedSnippet;
+    if (!snippet) {
+      if (message.deletedForEveryone) snippet = 'Message';
+      else if (message.messageType === 'gif') snippet = 'GIF';
+      else if (message.messageType === 'sticker') snippet = 'Sticker';
+      else if (message.messageType === 'image') snippet = 'Photo';
+      else if (message.messageType === 'video') snippet = 'Video';
+      else if (message.messageType === 'file') snippet = message.fileName || 'File';
+      else snippet = message.content;
+    }
+
+    setReplyDraft({
+      messageId: message._id,
+      senderId: message.senderId,
+      snippet,
+      messageType: message.messageType,
+    });
+  };
 
   if (!conversation) {
     return (
@@ -133,16 +169,25 @@ export const ChatWindow = ({
                 message={msg}
                 isOwn={msg.senderId === currentUserId}
                 peerId={peer?._id}
+                onReply={handleReply}
+                onDelete={onDeleteMessage}
+                onScrollToQuoted={scrollToMessage}
               />
             ))}
           </>
         )}
 
-        {isPeerTyping && <TypingIndicator userName={peer?.name} />}
+        {isPeerTyping && peer && <TypingIndicator peer={peer} />}
         <div ref={messagesEndRef} />
       </div>
 
-      <MessageInput onSend={onSendMessage} onTyping={onTyping} />
+      <MessageInput
+        onSend={onSendMessage}
+        onTyping={onTyping}
+        replyTo={replyDraft}
+        onCancelReply={() => setReplyDraft(null)}
+        onError={onComposerError}
+      />
     </section>
   );
 };

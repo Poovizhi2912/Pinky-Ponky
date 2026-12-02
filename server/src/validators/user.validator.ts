@@ -18,8 +18,14 @@ export const updateProfileSchema = z.object({
     profilePicture: z
       .string()
       .trim()
-      .url('Profile picture must be a valid URL')
-      .or(z.literal(''))
+      .max(2000)
+      .refine(
+        (val) =>
+          val === '' ||
+          val.startsWith('/api/uploads/') ||
+          z.string().url().safeParse(val).success,
+        'Profile picture must be a valid URL or an uploaded image',
+      )
       .optional(),
   }),
 });

@@ -1,5 +1,12 @@
 @use '../styles/variables' as *;
 
+.typing-indicator-row {
+  display: flex;
+  align-items: flex-end;
+  gap: $space-2;
+  align-self: flex-start;
+}
+
 .typing-indicator {
   display: inline-flex;
   align-items: center;
@@ -8,7 +15,7 @@
   border-radius: $radius-lg;
   background-color: var(--bubble-received-bg);
   border: 1px solid var(--border-subtle);
-  align-self: flex-start;
+  border-bottom-left-radius: $space-1;
 
   &__dots {
     display: flex;
@@ -32,10 +39,6 @@
     }
   }
 
-  &__text {
-    font-size: $font-size-xs;
-    color: var(--text-muted);
-  }
 }
 
 @keyframes typing-bounce {

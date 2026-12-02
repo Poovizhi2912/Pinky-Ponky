@@ -3,6 +3,7 @@ import { UserModel } from '../models/User.model';
 import { assertConversationMember } from '../services/conversation.service';
 import {
   createMessage,
+  deleteMessage,
   markConversationAsRead,
   markMessageAsDelivered,
 } from '../services/message.service';
@@ -111,8 +112,16 @@ export const initSocketServer = (io: SocketIOServer): void => {
         payload: {
           conversationId: string;
           content: string;
-          messageType?: 'text' | 'image' | 'file';
+          messageType?: 'text' | 'image' | 'video' | 'file' | 'gif' | 'sticker';
+          fileName?: string;
+          mimeType?: string;
           clientTempId?: string;
+          replyTo?: {
+            messageId: string;
+            senderId: string;
+            snippet: string;
+            messageType?: 'text' | 'image' | 'video' | 'file' | 'gif' | 'sticker';
+          };
         },
         ack?: (res: SocketAck) => void,
       ) => {
@@ -128,7 +137,10 @@ export const initSocketServer = (io: SocketIOServer): void => {
             senderId: userId,
             content: payload.content,
             messageType: payload.messageType,
+            fileName: payload.fileName,
+            mimeType: payload.mimeType,
             clientTempId: payload.clientTempId,
+            replyTo: payload.replyTo,
           });
 
           const serialized = message.toJSON();
@@ -194,6 +206,55 @@ export const initSocketServer = (io: SocketIOServer): void => {
           }
         } catch {
           // Ignore invalid delivery updates
+        }
+      },
+    );
+
+    socket.on(
+      'delete_message',
+      async (
+        payload: { messageId: string; scope: 'me' | 'everyone' },
+        ack?: (res: SocketAck) => void,
+      ) => {
+        try {
+          if (!payload?.messageId || !payload?.scope) {
+            ack?.({ success: false, message: 'messageId and scope are required' });
+            return;
+          }
+
+          const result = await deleteMessage(payload.messageId, userId, payload.scope);
+
+          if (result.hiddenOnly) {
+            io.to(`user:${userId}`).emit('message_deleted', {
+              conversationId: result.conversationId,
+              messageId: payload.messageId,
+              scope: 'me',
+              message: null,
+              userId,
+            });
+          } else if (result.message) {
+            const serialized = result.message.toJSON();
+            io.to(`conversation:${result.conversationId}`).emit('message_deleted', {
+              conversationId: result.conversationId,
+              messageId: payload.messageId,
+              scope: 'everyone',
+              message: serialized,
+              userId,
+            });
+          }
+
+          ack?.({
+            success: true,
+            data: {
+              messageId: payload.messageId,
+              scope: payload.scope,
+              message: result.message ? result.message.toJSON() : null,
+              conversationId: result.conversationId,
+            },
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Failed to delete message';
+          ack?.({ success: false, message: msg });
         }
       },
     );

@@ -1,18 +1,24 @@
+import type { User } from '../types/chat.types';
+import { Avatar } from './Avatar';
 import './TypingIndicator.scss';
 
 interface TypingIndicatorProps {
-  userName?: string;
+  peer?: Pick<User, 'name' | 'profilePicture'>;
 }
 
-export const TypingIndicator = ({ userName }: TypingIndicatorProps) => {
+export const TypingIndicator = ({ peer }: TypingIndicatorProps) => {
   return (
-    <div className="typing-indicator" aria-live="polite">
-      <div className="typing-indicator__dots">
-        <span />
-        <span />
-        <span />
+    <div className="typing-indicator-row" aria-live="polite" aria-label={peer ? `${peer.name} is typing` : 'Typing'}>
+      {peer && (
+        <Avatar name={peer.name} src={peer.profilePicture} size="sm" showStatus={false} />
+      )}
+      <div className="typing-indicator">
+        <div className="typing-indicator__dots">
+          <span />
+          <span />
+          <span />
+        </div>
       </div>
-      {userName && <span className="typing-indicator__text">{userName} is typing...</span>}
     </div>
   );
 };

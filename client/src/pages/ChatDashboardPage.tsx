@@ -11,14 +11,19 @@ import {
   createOrGetConversationRequest,
   getConversationsRequest,
 } from '../services/conversation.service';
+import type { OutgoingMessage } from '../components/MessageInput';
 import {
+  deleteMessageRequest,
   getMessagesRequest,
   markConversationReadRequest,
   sendMessageRequest,
 } from '../services/message.service';
+import { notifyNewMessage } from '../utils/desktopNotifications';
 import { getUsersRequest } from '../services/user.service';
 import type { Conversation, Message, User } from '../types/chat.types';
 import './ChatDashboardPage.scss';
+
+const PEER_TYPING_HIDE_MS = 3500;
 
 export const ChatDashboardPage = () => {
   const { user } = useAuth();
@@ -43,6 +48,12 @@ export const ChatDashboardPage = () => {
   const [typingConvIds, setTypingConvIds] = useState<Record<string, boolean>>({});
   const [showDetails, setShowDetails] = useState(false);
   const typingTimeoutRef = useRef<number | null>(null);
+  const peerTypingHideTimeoutsRef = useRef<Record<string, number>>({});
+  const activeConversationIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeConversationIdRef.current = activeConversationId;
+  }, [activeConversationId]);
 
   const loadConversations = useCallback(async () => {
     try {
@@ -54,6 +65,72 @@ export const ChatDashboardPage = () => {
       setIsLoadingConversations(false);
     }
   }, [showToast]);
+
+  const applyDeletedMessage = useCallback(
+    (
+      conversationId: string,
+      messageId: string,
+      scope: 'me' | 'everyone',
+      message: Message | null,
+    ) => {
+      const id = String(messageId);
+
+      setMessagesByConv((prev) => {
+        const list = prev[conversationId] ?? [];
+        if (scope === 'me') {
+          return { ...prev, [conversationId]: list.filter((m) => String(m._id) !== id) };
+        }
+        if (message) {
+          const normalized: Message = {
+            ...message,
+            _id: String(message._id),
+            conversationId: String(message.conversationId),
+            senderId: String(message.senderId),
+            deletedForEveryone: true,
+          };
+          return {
+            ...prev,
+            [conversationId]: list.map((m) => (String(m._id) === id ? normalized : m)),
+          };
+        }
+        return {
+          ...prev,
+          [conversationId]: list.map((m) =>
+            String(m._id) === id
+              ? {
+                  ...m,
+                  deletedForEveryone: true,
+                  content: '',
+                  messageType: 'text' as const,
+                  replyTo: undefined,
+                }
+              : m,
+          ),
+        };
+      });
+
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c._id !== conversationId || String(c.lastMessage?._id) !== id) return c;
+          if (scope === 'everyone' && message) {
+            return {
+              ...c,
+              lastMessage: {
+                ...message,
+                _id: String(message._id),
+                deletedForEveryone: true,
+              },
+            };
+          }
+          if (scope === 'me') {
+            return { ...c, lastMessage: undefined };
+          }
+          return c;
+        }),
+      );
+    },
+    [],
+  );
 
   useEffect(() => {
     void loadConversations();
@@ -140,6 +217,26 @@ export const ChatDashboardPage = () => {
   useEffect(() => {
     if (!socket || !user) return;
 
+    const clearPeerTypingHideTimeout = (conversationId: string) => {
+      const timeoutId = peerTypingHideTimeoutsRef.current[conversationId];
+      if (timeoutId == null) return;
+      window.clearTimeout(timeoutId);
+      delete peerTypingHideTimeoutsRef.current[conversationId];
+    };
+
+    const schedulePeerTypingHide = (conversationId: string) => {
+      clearPeerTypingHideTimeout(conversationId);
+      peerTypingHideTimeoutsRef.current[conversationId] = window.setTimeout(() => {
+        delete peerTypingHideTimeoutsRef.current[conversationId];
+        setTypingConvIds((prev) => ({ ...prev, [conversationId]: false }));
+      }, PEER_TYPING_HIDE_MS);
+    };
+
+    const clearPeerTyping = (conversationId: string) => {
+      clearPeerTypingHideTimeout(conversationId);
+      setTypingConvIds((prev) => ({ ...prev, [conversationId]: false }));
+    };
+
     const handleReceiveMessage = ({ message }: { message: Message }) => {
       setMessagesByConv((prev) => {
         const existing = prev[message.conversationId] ?? [];
@@ -148,12 +245,26 @@ export const ChatDashboardPage = () => {
       });
 
       if (message.senderId !== user._id) {
+        clearPeerTyping(message.conversationId);
         socket.emit('message_delivered', {
           conversationId: message.conversationId,
           messageId: message._id,
         });
-        if (message.conversationId === activeConversationId) {
+        const inActiveChat = message.conversationId === activeConversationIdRef.current;
+        if (inActiveChat) {
           socket.emit('message_read', { conversationId: message.conversationId });
+        }
+        const shouldNotify = !inActiveChat || document.hidden;
+        if (shouldNotify) {
+          const conv = conversations.find((c) => c._id === message.conversationId);
+          const sender = conv?.participants.find((p) => p._id === message.senderId);
+          notifyNewMessage(
+            sender?.name ?? 'New message',
+            message.content,
+            message.messageType,
+            message.conversationId,
+            (id) => setActiveConversationId(id),
+          );
         }
       }
     };
@@ -198,6 +309,7 @@ export const ChatDashboardPage = () => {
     }) => {
       if (userId !== user._id) {
         setTypingConvIds((prev) => ({ ...prev, [conversationId]: true }));
+        schedulePeerTypingHide(conversationId);
       }
     };
 
@@ -209,7 +321,7 @@ export const ChatDashboardPage = () => {
       userId: string;
     }) => {
       if (userId !== user._id) {
-        setTypingConvIds((prev) => ({ ...prev, [conversationId]: false }));
+        clearPeerTyping(conversationId);
       }
     };
 
@@ -271,6 +383,23 @@ export const ChatDashboardPage = () => {
       }));
     };
 
+    const handleMessageDeleted = ({
+      conversationId,
+      messageId,
+      scope,
+      message,
+      userId: actorId,
+    }: {
+      conversationId: string;
+      messageId: string;
+      scope: 'me' | 'everyone';
+      message: Message | null;
+      userId: string;
+    }) => {
+      if (scope === 'me' && String(actorId) !== String(user._id)) return;
+      applyDeletedMessage(conversationId, messageId, scope, message);
+    };
+
     socket.on('receive_message', handleReceiveMessage);
     socket.on('conversation_updated', handleConversationUpdated);
     socket.on('typing_start', handleTypingStart);
@@ -278,6 +407,7 @@ export const ChatDashboardPage = () => {
     socket.on('user_status_changed', handleUserStatusChanged);
     socket.on('message_delivered', handleMessageDelivered);
     socket.on('messages_read', handleMessagesRead);
+    socket.on('message_deleted', handleMessageDeleted);
 
     return () => {
       socket.off('receive_message', handleReceiveMessage);
@@ -287,8 +417,11 @@ export const ChatDashboardPage = () => {
       socket.off('user_status_changed', handleUserStatusChanged);
       socket.off('message_delivered', handleMessageDelivered);
       socket.off('messages_read', handleMessagesRead);
+      socket.off('message_deleted', handleMessageDeleted);
+      Object.values(peerTypingHideTimeoutsRef.current).forEach((id) => window.clearTimeout(id));
+      peerTypingHideTimeoutsRef.current = {};
     };
-  }, [activeConversationId, loadConversations, socket, user]);
+  }, [applyDeletedMessage, conversations, loadConversations, socket, user]);
 
   const activeConversation = useMemo(
     () => conversations.find((c) => c._id === activeConversationId) ?? null,
@@ -350,14 +483,30 @@ export const ChatDashboardPage = () => {
     }
   };
 
-  const handleSendMessage = async (content: string) => {
+  const handleSendMessage = async (payload: OutgoingMessage) => {
     if (!activeConversationId) return;
     const clientTempId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const body = {
+      conversationId: activeConversationId,
+      content: payload.content,
+      messageType: payload.messageType,
+      fileName: payload.fileName,
+      mimeType: payload.mimeType,
+      clientTempId,
+      replyTo: payload.replyTo
+        ? {
+            messageId: payload.replyTo.messageId,
+            senderId: payload.replyTo.senderId,
+            snippet: payload.replyTo.snippet,
+            messageType: payload.replyTo.messageType,
+          }
+        : undefined,
+    };
 
     if (socket?.connected) {
       socket.emit(
         'send_message',
-        { conversationId: activeConversationId, content, clientTempId },
+        body,
         (ack: { success: boolean; message?: string }) => {
           if (!ack?.success) {
             showToast(ack?.message || 'Failed to send message', 'error');
@@ -368,11 +517,7 @@ export const ChatDashboardPage = () => {
     }
 
     try {
-      const msg = await sendMessageRequest({
-        conversationId: activeConversationId,
-        content,
-        clientTempId,
-      });
+      const msg = await sendMessageRequest(body);
       setMessagesByConv((prev) => {
         const existing = prev[activeConversationId] ?? [];
         if (existing.some((m) => m._id === msg._id)) return prev;
@@ -380,6 +525,48 @@ export const ChatDashboardPage = () => {
       });
     } catch (err) {
       showToast(getApiErrorMessage(err, 'Failed to send message'), 'error');
+    }
+  };
+
+  const handleDeleteMessage = async (message: Message, scope: 'me' | 'everyone') => {
+    const messageId = String(message._id);
+    const conversationId = String(message.conversationId);
+
+    if (socket?.connected) {
+      socket.emit(
+        'delete_message',
+        { messageId, scope },
+        (ack: {
+          success: boolean;
+          message?: string;
+          data?: { message?: Message | null; conversationId?: string };
+        }) => {
+          if (!ack?.success) {
+            showToast(ack?.message || 'Failed to delete message', 'error');
+            return;
+          }
+          const updated = ack.data?.message ?? null;
+          applyDeletedMessage(conversationId, messageId, scope, updated);
+        },
+      );
+      return;
+    }
+
+    try {
+      await deleteMessageRequest(messageId, scope);
+      const tombstone: Message | null =
+        scope === 'everyone'
+          ? {
+              ...message,
+              deletedForEveryone: true,
+              content: '',
+              messageType: 'text',
+              replyTo: undefined,
+            }
+          : null;
+      applyDeletedMessage(conversationId, messageId, scope, tombstone);
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Failed to delete message'), 'error');
     }
   };
 
@@ -399,7 +586,6 @@ export const ChatDashboardPage = () => {
       socket.emit('typing_stop', { conversationId: activeConversationId });
     }
   };
-
   return (
     <div
       className={`chat-dashboard ${
@@ -435,8 +621,10 @@ export const ChatDashboardPage = () => {
           isPeerTyping={
             activeConversationId ? Boolean(typingConvIds[activeConversationId]) : false
           }
-          onSendMessage={(content) => void handleSendMessage(content)}
+          onSendMessage={(payload) => void handleSendMessage(payload)}
           onTyping={handleTyping}
+          onDeleteMessage={(message, scope) => void handleDeleteMessage(message, scope)}
+          onComposerError={(msg) => showToast(msg, 'error')}
           onBackMobile={() => setActiveConversationId(null)}
           onToggleDetails={() => setShowDetails((prev) => !prev)}
         />

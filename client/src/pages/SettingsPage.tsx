@@ -1,7 +1,13 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
+import { requestNotificationPermission } from '../utils/desktopNotifications';
+import {
+  areDesktopNotificationsEnabled,
+  setDesktopNotificationsEnabled,
+} from '../utils/notificationPreferences';
 import './SubPages.scss';
 
 export const SettingsPage = () => {
@@ -9,6 +15,14 @@ export const SettingsPage = () => {
   const { logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [desktopNotifications, setDesktopNotifications] = useState(false);
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(
+    () => (typeof Notification !== 'undefined' ? Notification.permission : 'denied'),
+  );
+
+  useEffect(() => {
+    setDesktopNotifications(areDesktopNotificationsEnabled());
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -42,6 +56,41 @@ export const SettingsPage = () => {
               onClick={toggleTheme}
             >
               Switch to {theme === 'light' ? 'Dark' : 'Light'}
+            </button>
+          </div>
+        </section>
+
+        <section className="subpage__card">
+          <h2>Notifications</h2>
+          <div className="subpage__row">
+            <div className="subpage__row-info">
+              <strong>Desktop alerts</strong>
+              <span>
+                Notify when a new message arrives while this tab is in the background
+                {notificationPermission === 'denied' ? ' (blocked in browser)' : ''}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="subpage__btn subpage__btn--secondary"
+              onClick={() => {
+                void (async () => {
+                  if (!desktopNotifications) {
+                    const permission = await requestNotificationPermission();
+                    setNotificationPermission(permission);
+                    if (permission !== 'granted') {
+                      showToast('Notifications were not allowed', 'error');
+                      return;
+                    }
+                  }
+                  const next = !desktopNotifications;
+                  setDesktopNotifications(next);
+                  setDesktopNotificationsEnabled(next);
+                  showToast(next ? 'Desktop notifications enabled' : 'Desktop notifications off', 'info');
+                })();
+              }}
+            >
+              {desktopNotifications ? 'On' : 'Off'}
             </button>
           </div>
         </section>

@@ -13,6 +13,16 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction,
 ): void => {
+  if (err.name === 'MulterError') {
+    const multerErr = err as { code?: string };
+    if (multerErr.code === 'LIMIT_FILE_SIZE') {
+      res.status(400).json({ success: false, message: 'File is too large (max 25 MB).' });
+      return;
+    }
+    res.status(400).json({ success: false, message: err.message || 'Upload failed.' });
+    return;
+  }
+
   if (err instanceof ZodError) {
     res.status(400).json({
       success: false,
@@ -25,9 +35,16 @@ export const errorHandler = (
     return;
   }
 
-  const statusCode = err instanceof AppError ? err.statusCode : 500;
+  const clientFacingMessages = new Set([
+    'File type is not allowed.',
+    'Profile photo must be an image.',
+  ]);
+  const clientMessage = clientFacingMessages.has(err.message) ? err.message : undefined;
+
+  const statusCode =
+    err instanceof AppError ? err.statusCode : clientMessage ? 400 : 500;
   const message =
-    err instanceof AppError || env.nodeEnv === 'development'
+    err instanceof AppError || env.nodeEnv === 'development' || clientMessage
       ? err.message
       : 'Internal server error';
 

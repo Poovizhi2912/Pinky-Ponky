@@ -2,6 +2,15 @@ export type ThemeMode = 'light' | 'dark';
 
 export type MessageDeliveryStatus = 'sent' | 'delivered' | 'read';
 
+export type MessageType = 'text' | 'image' | 'video' | 'file' | 'gif' | 'sticker';
+
+export interface MessageReplyTo {
+  messageId: string;
+  senderId: string;
+  snippet: string;
+  messageType?: MessageType;
+}
+
 export interface User {
   _id: string;
   name: string;
@@ -18,7 +27,11 @@ export interface Message {
   conversationId: string;
   senderId: string;
   content: string;
-  messageType: 'text' | 'image' | 'file';
+  messageType: MessageType;
+  fileName?: string;
+  mimeType?: string;
+  replyTo?: MessageReplyTo;
+  deletedForEveryone?: boolean;
   deliveredTo: string[];
   readBy: string[];
   createdAt: string;
@@ -39,4 +52,21 @@ export interface ToastItem {
   id: string;
   message: string;
   variant: ToastVariant;
+}
+
+export interface SendMessagePayload {
+  conversationId: string;
+  content: string;
+  messageType?: MessageType;
+  fileName?: string;
+  mimeType?: string;
+  clientTempId?: string;
+  replyTo?: MessageReplyTo;
+}
+
+export interface ReplyDraft {
+  messageId: string;
+  senderId: string;
+  snippet: string;
+  messageType?: MessageType;
 }

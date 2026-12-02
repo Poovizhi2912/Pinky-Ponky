@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import { getInitials } from '../utils/formatTime';
 import { OnlineStatus } from './OnlineStatus';
 import './Avatar.scss';
@@ -17,10 +18,12 @@ export const Avatar = ({
   isOnline = false,
   showStatus = false,
 }: AvatarProps) => {
+  const imageSrc = src?.trim() ? resolveMediaUrl(src.trim()) : undefined;
+
   return (
     <div className={`avatar avatar--${size}`}>
-      {src ? (
-        <img src={src} alt={name} className="avatar__img" />
+      {imageSrc ? (
+        <img src={imageSrc} alt={name} className="avatar__img" />
       ) : (
         <span className="avatar__initials">{getInitials(name)}</span>
       )}

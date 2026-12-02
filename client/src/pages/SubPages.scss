@@ -138,3 +138,25 @@
     }
   }
 }
+
+.profile-photo-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+
+  &__input {
+    display: none;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: $font-size-xs;
+    color: var(--text-muted);
+  }
+}

@@ -22,7 +22,17 @@ export const ConversationItem = ({
 
   if (!peer) return null;
 
-  const lastMessageText = conversation.lastMessage?.content ?? 'No messages yet';
+  const lastMsg = conversation.lastMessage;
+  const lastMessageText = (() => {
+    if (!lastMsg) return 'No messages yet';
+    if (lastMsg.deletedForEveryone) return 'This message was deleted';
+    if (lastMsg.messageType === 'gif') return 'GIF';
+    if (lastMsg.messageType === 'sticker') return 'Sticker';
+    if (lastMsg.messageType === 'image') return 'Photo';
+    if (lastMsg.messageType === 'video') return 'Video';
+    if (lastMsg.messageType === 'file') return lastMsg.fileName || 'File';
+    return lastMsg.content;
+  })();
   const lastTime = conversation.lastMessage?.createdAt ?? conversation.updatedAt;
 
   return (

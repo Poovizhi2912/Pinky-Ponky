@@ -1,4 +1,4 @@
-import type { Message } from '../types/chat.types';
+import type { Message, SendMessagePayload } from '../types/chat.types';
 import { api } from './api';
 
 interface MessagesPageResponse {
@@ -30,11 +30,7 @@ export const getMessagesRequest = async (
   return data.data;
 };
 
-export const sendMessageRequest = async (payload: {
-  conversationId: string;
-  content: string;
-  clientTempId?: string;
-}): Promise<Message> => {
+export const sendMessageRequest = async (payload: SendMessagePayload): Promise<Message> => {
   const { data } = await api.post<SendMessageResponse>('/messages', payload);
   return data.data.message;
 };
@@ -44,4 +40,11 @@ export const markConversationReadRequest = async (conversationId: string): Promi
     `/messages/${encodeURIComponent(conversationId)}/read`,
   );
   return data.data.updatedMessageIds;
+};
+
+export const deleteMessageRequest = async (
+  messageId: string,
+  scope: 'me' | 'everyone',
+): Promise<void> => {
+  await api.delete(`/messages/${encodeURIComponent(messageId)}`, { data: { scope } });
 };

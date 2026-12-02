@@ -9,6 +9,8 @@ import authRoutes from './routes/auth.routes';
 import conversationRoutes from './routes/conversation.routes';
 import messageRoutes from './routes/message.routes';
 import userRoutes from './routes/user.routes';
+import uploadRoutes from './routes/upload.routes';
+import { UPLOAD_DIR, ensureUploadDir } from './config/upload';
 
 export const createApp = (): Application => {
   const app = express();
@@ -34,6 +36,8 @@ export const createApp = (): Application => {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
 
+  ensureUploadDir();
+
   app.get('/api/health', (_req: Request, res: Response) => {
     const isConnected = mongoose.connection.readyState === 1;
     res.status(isConnected ? 200 : 503).json({
@@ -50,6 +54,8 @@ export const createApp = (): Application => {
   app.use('/api/users', userRoutes);
   app.use('/api/conversations', conversationRoutes);
   app.use('/api/messages', messageRoutes);
+  app.use('/api/uploads', uploadRoutes);
+  app.use('/api/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
