@@ -28,10 +28,12 @@ export const env: EnvConfig = {
   clientUrl: getEnvVar('CLIENT_URL', 'http://localhost:5173'),
 };
 
+export const normalizeOrigin = (origin: string): string => origin.trim().replace(/\/+$/, '');
+
 export const getAllowedOrigins = (): string[] => {
   const origins = env.clientUrl
     .split(',')
-    .map((origin) => origin.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
 
   if (env.nodeEnv === 'development') {
@@ -43,4 +45,13 @@ export const getAllowedOrigins = (): string[] => {
   }
 
   return origins;
+};
+
+/** Origins from CLIENT_URL plus localhost hosts in development (no wildcards). */
+export const isOriginAllowed = (origin: string | undefined): boolean => {
+  if (!origin) {
+    // Same-origin or non-browser clients (health checks, curl).
+    return true;
+  }
+  return getAllowedOrigins().includes(normalizeOrigin(origin));
 };

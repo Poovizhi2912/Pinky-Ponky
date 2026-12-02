@@ -1,10 +1,10 @@
-import cors from 'cors';
 import express, { Application, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
-import { env, getAllowedOrigins } from './config/env';
+import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import { corsMiddleware } from './middleware/cors.middleware';
 import authRoutes from './routes/auth.routes';
 import conversationRoutes from './routes/conversation.routes';
 import messageRoutes from './routes/message.routes';
@@ -13,11 +13,10 @@ import userRoutes from './routes/user.routes';
 export const createApp = (): Application => {
   const app = express();
 
-  app.use(helmet());
+  app.use(corsMiddleware);
   app.use(
-    cors({
-      origin: getAllowedOrigins(),
-      credentials: true,
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
 
@@ -27,6 +26,7 @@ export const createApp = (): Application => {
       max: 200,
       standardHeaders: true,
       legacyHeaders: false,
+      skip: (req) => req.method === 'OPTIONS',
     }),
   );
 
