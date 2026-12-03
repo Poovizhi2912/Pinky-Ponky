@@ -37,7 +37,7 @@ export const ProfilePage = () => {
   const handleCopyContactUrl = async () => {
     try {
       await navigator.clipboard.writeText(contactUrl);
-      showToast('Portfolio contact link copied!', 'success');
+      showToast('Private contact link copied!', 'success');
     } catch {
       showToast('Could not copy link automatically.', 'error');
     }
@@ -102,13 +102,12 @@ export const ProfilePage = () => {
         <ProfileCard user={previewUser} />
 
         <section className="subpage__card">
-          <h2>Portfolio Direct Contact Link</h2>
+          <h2> Direct Contact Link</h2>
           <div className="subpage__row">
             <div className="subpage__row-info">
               <strong>{contactUrl}</strong>
               <span>
-                Share this permanent link on your portfolio so visitors can message you. Directory
-                privacy is controlled in Settings and does not affect this link.
+                Share this private link with your friends to connect with you.
               </span>
             </div>
             <button

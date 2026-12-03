@@ -64,6 +64,52 @@
 
   &__search {
     padding: $space-3 $space-4 $space-2;
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+  }
+
+  &__search-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__people-filter {
+    display: flex;
+    flex-shrink: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: $radius-full;
+    overflow: hidden;
+    background-color: var(--bg-surface-alt);
+  }
+
+  &__people-filter-btn {
+    padding: $space-1 $space-2;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    transition: background-color $transition-fast, color $transition-fast;
+
+    &:hover:not(&--active) {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    &--active {
+      background-color: var(--accent-primary);
+      color: var(--text-on-accent);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 
   &__people {
@@ -71,10 +117,18 @@
     border-bottom: 1px solid var(--border-subtle);
     max-height: 220px;
     overflow-y: auto;
+    flex-shrink: 0;
     @include custom-scrollbar;
 
     &--directory {
       max-height: 280px;
+    }
+
+    &--recent {
+      flex: 1;
+      max-height: none;
+      min-height: 0;
+      border-bottom: none;
     }
   }
 
@@ -97,6 +151,23 @@
     display: flex;
     flex-direction: column;
     gap: $space-2;
+
+    &--chats {
+      gap: 0;
+    }
+  }
+
+  &__person-row {
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+
+    &--conversation {
+      .conversation-item {
+        flex: 1;
+        min-width: 0;
+      }
+    }
   }
 
   &__person-item {

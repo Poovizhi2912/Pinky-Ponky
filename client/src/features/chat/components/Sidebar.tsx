@@ -5,15 +5,19 @@ import type { Conversation, User } from '../types/chat.types';
 import { Avatar } from '../../../components/Avatar';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { ConversationList } from './ConversationList';
+import { ConversationItem } from './ConversationItem';
 import { UserSearch } from './UserSearch';
 import {
   getHiddenUserIds,
   getPinnedUserIds,
-  hideUserFromSidebar,
+  getSidebarPeopleFilter,
   pinUser,
+  setSidebarPeopleFilter,
   unpinUser,
+  type SidebarPeopleFilter,
 } from '../../../utils/sidebarPreferences';
 import '../../../styles/components/Sidebar.scss';
+import { DarkThemeIcon, LightThemeIcon, PinIcon, SettingsIcon } from '../../../assets/ExportIcons';
 
 interface SidebarProps {
   currentUser: User;
@@ -60,6 +64,9 @@ export const Sidebar = ({
   const { theme, toggleTheme } = useTheme();
   const hasSearch = searchQuery.trim().length > 0;
   const [prefsVersion, bumpPrefs] = useState(0);
+  const [peopleFilter, setPeopleFilter] = useState<SidebarPeopleFilter>(() =>
+    getSidebarPeopleFilter(),
+  );
 
   const pinnedIds = useMemo(() => {
     void prefsVersion;
@@ -77,21 +84,104 @@ export const Sidebar = ({
   }, [onRefreshDirectory]);
 
   const directoryVisible = useMemo(
-    () => sortPeople(directoryUsers.filter((p) => !hiddenIds.has(p._id)), pinnedIds),
-    [directoryUsers, hiddenIds, pinnedIds],
+    () =>
+      sortPeople(
+        directoryUsers.filter((p) => p._id !== currentUser._id && !hiddenIds.has(p._id)),
+        pinnedIds,
+      ),
+    [directoryUsers, currentUser._id, hiddenIds, pinnedIds],
   );
+
+  const recentVisible = useMemo(() => {
+    const pinIndex = new Map(pinnedIds.map((id, i) => [id, i]));
+    const recencyOrder = new Map<string, number>();
+    const sortedConvs = [...conversations].sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    );
+
+    sortedConvs.forEach((conv, index) => {
+      const peer = conv.participants.find((p) => p._id !== currentUser._id);
+      if (peer && !recencyOrder.has(peer._id)) {
+        recencyOrder.set(peer._id, index);
+      }
+    });
+
+    const peers: User[] = [];
+    const seen = new Set<string>();
+    for (const conv of sortedConvs) {
+      const peer = conv.participants.find((p) => p._id !== currentUser._id);
+      if (!peer || seen.has(peer._id)) continue;
+      seen.add(peer._id);
+      peers.push(peer);
+    }
+
+    return peers.sort((a, b) => {
+      const aPin = pinIndex.has(a._id) ? pinIndex.get(a._id)! : Number.MAX_SAFE_INTEGER;
+      const bPin = pinIndex.has(b._id) ? pinIndex.get(b._id)! : Number.MAX_SAFE_INTEGER;
+      if (aPin !== bPin) return aPin - bPin;
+      return (recencyOrder.get(a._id) ?? 0) - (recencyOrder.get(b._id) ?? 0);
+    });
+  }, [conversations, currentUser._id, pinnedIds]);
 
   const searchVisible = useMemo(
     () => sortPeople(searchResults, pinnedIds),
     [searchResults, pinnedIds],
   );
 
-  const peopleToShow = hasSearch ? searchVisible : directoryVisible;
+  const peopleToShow = hasSearch
+    ? searchVisible
+    : peopleFilter === 'recent'
+      ? recentVisible
+      : directoryVisible;
   const peopleLoading = hasSearch ? isSearchingUsers : isLoadingDirectory;
+
+  const conversationByPeerId = useMemo(() => {
+    const map = new Map<string, Conversation>();
+    for (const conv of conversations) {
+      const peer = conv.participants.find((p) => p._id !== currentUser._id);
+      if (peer) map.set(peer._id, conv);
+    }
+    return map;
+  }, [conversations, currentUser._id]);
+
+  const recentConversations = useMemo(() => {
+    const pinIndex = new Map(pinnedIds.map((id, i) => [id, i]));
+    const sorted = [...conversations].filter((conv) => {
+      const peer = conv.participants.find((p) => p._id !== currentUser._id);
+      return Boolean(peer);
+    });
+    sorted.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+    return [...sorted].sort((a, b) => {
+      const peerA = a.participants.find((p) => p._id !== currentUser._id);
+      const peerB = b.participants.find((p) => p._id !== currentUser._id);
+      const aPin = peerA && pinIndex.has(peerA._id) ? pinIndex.get(peerA._id)! : Number.MAX_SAFE_INTEGER;
+      const bPin = peerB && pinIndex.has(peerB._id) ? pinIndex.get(peerB._id)! : Number.MAX_SAFE_INTEGER;
+      if (aPin !== bPin) return aPin - bPin;
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+  }, [conversations, currentUser._id, pinnedIds]);
+
+  const conversationsForList = useMemo(() => {
+    if (hasSearch) return conversations;
+    if (peopleFilter === 'recent') return [];
+    const pinned = new Set(pinnedIds);
+    return conversations.filter((conv) => {
+      const peer = conv.participants.find((p) => p._id !== currentUser._id);
+      return !peer || !pinned.has(peer._id);
+    });
+  }, [conversations, currentUser._id, hasSearch, peopleFilter, pinnedIds]);
+
+  const showConversationList = hasSearch || peopleFilter === 'all';
+
+  const showRecentAsConversations = peopleFilter === 'recent' && !hasSearch;
+
+  const handlePeopleFilterChange = (filter: SidebarPeopleFilter) => {
+    setPeopleFilter(filter);
+    setSidebarPeopleFilter(filter);
+  };
 
   const renderPersonActions = (person: User) => {
     const isPinned = pinnedIds.includes(person._id);
-    const showDismiss = !hasSearch;
     return (
       <div className="sidebar__person-actions">
         <button
@@ -105,22 +195,8 @@ export const Sidebar = ({
             refreshPrefs();
           }}
         >
-          📌
+          <PinIcon />
         </button>
-        {showDismiss && (
-          <button
-            type="button"
-            className="sidebar__person-icon-btn"
-            title="Hide from People list (search can still find them)"
-            aria-label="Hide from People list"
-            onClick={() => {
-              hideUserFromSidebar(person._id);
-              refreshPrefs();
-            }}
-          >
-            ✕
-          </button>
-        )}
       </div>
     );
   };
@@ -141,69 +217,150 @@ export const Sidebar = ({
             title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
             aria-label="Toggle theme"
           >
-            {theme === 'light' ? '🌙' : '☀️'}
+            {theme === 'light' ? <LightThemeIcon /> : <DarkThemeIcon />}
           </button>
           <Link to="/settings" className="sidebar__icon-btn" title="Settings" aria-label="Settings">
-            ⚙️
+            <SettingsIcon />
           </Link>
         </div>
       </header>
 
       <div className="sidebar__search">
-        <UserSearch value={searchQuery} onChange={onSearchChange} />
+        <div className="sidebar__search-field">
+          <UserSearch value={searchQuery} onChange={onSearchChange} />
+        </div>
+        {onStartChat && !hasSearch && (
+          <div
+            className="sidebar__people-filter"
+            role="group"
+            aria-label="People list filter"
+          >
+            <button
+              type="button"
+              className={`sidebar__people-filter-btn${peopleFilter === 'all' ? ' sidebar__people-filter-btn--active' : ''
+                }`}
+              onClick={() => handlePeopleFilterChange('all')}
+              aria-pressed={peopleFilter === 'all'}
+              title="Show all people"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              className={`sidebar__people-filter-btn${peopleFilter === 'recent' ? ' sidebar__people-filter-btn--active' : ''
+                }`}
+              onClick={() => handlePeopleFilterChange('recent')}
+              aria-pressed={peopleFilter === 'recent'}
+              title="Show people you have chatted with recently"
+            >
+              Recent
+            </button>
+          </div>
+        )}
       </div>
 
+      <div className="sidebar__body">
       {onStartChat && (
-        <div className="sidebar__people sidebar__people--directory">
+        <div
+          className={`sidebar__people sidebar__people--directory${
+            showRecentAsConversations ? ' sidebar__people--recent' : ''
+          }`}
+        >
           <div className="sidebar__section-title">
-            {hasSearch ? 'Search results' : 'People'}
+            {hasSearch ? 'Search results' : peopleFilter === 'recent' ? 'Recent' : 'People'}
           </div>
           {peopleLoading ? (
             <div className="sidebar__people-state">
               <LoadingSpinner size="sm" label={hasSearch ? 'Searching users...' : 'Loading people...'} />
             </div>
-          ) : peopleToShow.length === 0 ? (
+          ) : showRecentAsConversations && recentConversations.length === 0 ? (
             <div className="sidebar__people-state">
-              {hasSearch ? 'No matching users found' : 'No users to show — try search or refresh later'}
+              No recent chats yet — switch to All or start a conversation
+            </div>
+          ) : !showRecentAsConversations && peopleToShow.length === 0 ? (
+            <div className="sidebar__people-state">
+              {hasSearch
+                ? 'No matching users found'
+                : 'No users to show — try search or refresh later'}
+            </div>
+          ) : showRecentAsConversations ? (
+            <div className="sidebar__people-list sidebar__people-list--chats">
+              {recentConversations.map((conv) => (
+                <ConversationItem
+                  key={conv._id}
+                  conversation={conv}
+                  currentUserId={currentUser._id}
+                  isActive={conv._id === activeConversationId}
+                  onSelect={onSelectConversation}
+                />
+              ))}
             </div>
           ) : (
             <div className="sidebar__people-list">
-              {peopleToShow.map((person) => (
-                <div key={person._id} className="sidebar__person-item" onClick={() => onStartChat(person)}>
-                  <Avatar
-                    name={person.name}
-                    src={person.profilePicture}
-                    size="sm"
-                    isOnline={person.isOnline}
-                    showStatus
-                  />
-                  <div className="sidebar__person-meta">
-                    <span className="sidebar__person-name">
-                      {person.name}
-                      {pinnedIds.includes(person._id) ? (
-                        <span className="sidebar__pin-badge" title="Pinned">
-                          {' '}
-                          · pinned
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="sidebar__person-username">@{person.username}</span>
+              {peopleToShow.map((person) => {
+                const pinnedConv = pinnedIds.includes(person._id)
+                  ? conversationByPeerId.get(person._id)
+                  : undefined;
+                if (pinnedConv) {
+                  return (
+                    <div
+                      key={person._id}
+                      className="sidebar__person-row sidebar__person-row--conversation"
+                    >
+                      <ConversationItem
+                        conversation={pinnedConv}
+                        currentUserId={currentUser._id}
+                        isActive={pinnedConv._id === activeConversationId}
+                        onSelect={onSelectConversation}
+                      />
+                      {renderPersonActions(person)}
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={person._id}
+                    className="sidebar__person-item"
+                    onClick={() => onStartChat(person)}
+                  >
+                    <Avatar
+                      name={person.name}
+                      src={person.profilePicture}
+                      size="sm"
+                      isOnline={person.isOnline}
+                      showStatus
+                    />
+                    <div className="sidebar__person-meta">
+                      <span className="sidebar__person-name">
+                        {person.name}
+                        {pinnedIds.includes(person._id) ? (
+                          <span className="sidebar__pin-badge" title="Pinned">
+                            {' '}
+                            · pinned
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="sidebar__person-username">@{person.username}</span>
+                    </div>
+                    {renderPersonActions(person)}
                   </div>
-                  {renderPersonActions(person)}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
       )}
 
-      <ConversationList
-        conversations={conversations}
-        currentUserId={currentUser._id}
-        activeConversationId={activeConversationId}
-        isLoading={isLoading}
-        onSelectConversation={onSelectConversation}
-      />
+      {showConversationList && (
+        <ConversationList
+          conversations={conversationsForList}
+          currentUserId={currentUser._id}
+          activeConversationId={activeConversationId}
+          isLoading={isLoading}
+          onSelectConversation={onSelectConversation}
+        />
+      )}
+      </div>
 
       <footer className="sidebar__footer">
         <Link to="/profile" className="sidebar__user-link">
