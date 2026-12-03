@@ -1,4 +1,4 @@
-import './ErrorMessage.scss';
+import '../styles/components/ErrorMessage.scss';
 
 interface ErrorMessageProps {
   message: string;

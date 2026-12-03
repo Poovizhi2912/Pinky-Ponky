@@ -1,0 +1,31 @@
+@use '../variables' as *;
+
+.error-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  background-color: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  color: var(--status-error);
+  font-size: $font-size-sm;
+
+  &__text {
+    flex: 1;
+  }
+
+  &__retry {
+    font-weight: 600;
+    padding: $space-1 $space-3;
+    border-radius: $radius-sm;
+    background-color: var(--status-error);
+    color: var(--text-on-accent);
+    transition: opacity $transition-fast;
+
+    &:hover {
+      opacity: 0.9;
+    }
+  }
+}

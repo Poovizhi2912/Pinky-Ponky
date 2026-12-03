@@ -1,0 +1,75 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.conversation-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-3;
+  border-radius: $radius-md;
+  text-align: left;
+  transition: background-color $transition-fast;
+
+  &:hover {
+    background-color: var(--bg-hover);
+  }
+
+  &--active {
+    background-color: var(--bg-active);
+
+    &:hover {
+      background-color: var(--bg-active);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__top {
+    @include flex-between;
+    gap: $space-2;
+  }
+
+  &__name {
+    font-weight: 600;
+    font-size: $font-size-sm;
+    color: var(--text-primary);
+    @include truncate;
+  }
+
+  &__time {
+    font-size: $font-size-xs;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  &__bottom {
+    @include flex-between;
+    gap: $space-2;
+  }
+
+  &__preview {
+    font-size: $font-size-xs;
+    color: var(--text-secondary);
+    @include truncate;
+  }
+
+  &__badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: $radius-full;
+    background-color: var(--accent-primary);
+    color: var(--text-on-accent);
+    font-size: 11px;
+    font-weight: 600;
+    @include flex-center;
+    flex-shrink: 0;
+  }
+}

@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from 'react';
+import { Avatar } from '../../../components/Avatar';
+import { LoadingSpinner } from '../../../components/LoadingSpinner';
+import { formatLastSeen } from '../../../utils/formatTime';
+import { MessageBubble } from './MessageBubble';
+import { MessageInput, type OutgoingMessage } from './MessageInput';
+import { TypingIndicator } from './TypingIndicator';
+import type { Conversation, Message, ReplyDraft, User } from '../types/chat.types';
+import '../../../styles/components/ChatWindow.scss';
+
+interface ChatWindowProps {
+  conversation: Conversation | null;
+  messages: Message[];
+  currentUserId: string;
+  isLoadingMessages?: boolean;
+  hasMoreMessages?: boolean;
+  isLoadingOlder?: boolean;
+  onLoadOlder?: () => void;
+  isPeerTyping?: boolean;
+  onSendMessage: (payload: OutgoingMessage) => void;
+  onTyping?: (isTyping: boolean) => void;
+  onDeleteMessage?: (message: Message, scope: 'me' | 'everyone') => void;
+  onComposerError?: (message: string) => void;
+  onBackMobile?: () => void;
+  onToggleDetails?: () => void;
+}
+
+export const ChatWindow = ({
+  conversation,
+  messages,
+  currentUserId,
+  isLoadingMessages = false,
+  hasMoreMessages = false,
+  isLoadingOlder = false,
+  onLoadOlder,
+  isPeerTyping = false,
+  onSendMessage,
+  onTyping,
+  onDeleteMessage,
+  onComposerError,
+  onBackMobile,
+  onToggleDetails,
+}: ChatWindowProps) => {
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const [replyDraft, setReplyDraft] = useState<ReplyDraft | null>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isPeerTyping]);
+
+  useEffect(() => {
+    setReplyDraft(null);
+  }, [conversation?._id]);
+
+  const scrollToMessage = (messageId: string) => {
+    const row = document.getElementById(`message-${messageId}`);
+    row?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+    if (row) {
+      row.classList.add('message-row--highlight');
+      window.setTimeout(() => row.classList.remove('message-row--highlight'), 900);
+    }
+  };
+
+  const handleReply = (message: Message, selectedSnippet?: string) => {
+    let snippet = selectedSnippet;
+    if (!snippet) {
+      if (message.deletedForEveryone) snippet = 'Message';
+      else if (message.messageType === 'gif') snippet = 'GIF';
+      else if (message.messageType === 'sticker') snippet = 'Sticker';
+      else if (message.messageType === 'image') snippet = 'Photo';
+      else if (message.messageType === 'video') snippet = 'Video';
+      else if (message.messageType === 'file') snippet = message.fileName || 'File';
+      else snippet = message.content;
+    }
+
+    setReplyDraft({
+      messageId: message._id,
+      senderId: message.senderId,
+      snippet,
+      messageType: message.messageType,
+    });
+  };
+
+  if (!conversation) {
+    return (
+      <section className="chat-window chat-window--empty">
+        <div className="chat-window__placeholder">
+          <div className="chat-window__logo">💬</div>
+          <h2>Welcome to Pinky-Ponky</h2>
+          <p>Select a conversation from the sidebar or search for someone to start messaging.</p>
+        </div>
+      </section>
+    );
+  }
+
+  const peer: User | undefined =
+    conversation.participants.find((p) => p._id !== currentUserId) ??
+    conversation.participants[0];
+
+  return (
+    <section className="chat-window">
+      <header className="chat-window__header">
+        <div className="chat-window__header-left">
+          {onBackMobile && (
+            <button
+              type="button"
+              className="chat-window__back-btn"
+              onClick={onBackMobile}
+              aria-label="Back to conversations"
+            >
+              ←
+            </button>
+          )}
+          {peer && (
+            <>
+              <Avatar
+                name={peer.name}
+                src={peer.profilePicture}
+                size="sm"
+                isOnline={peer.isOnline}
+                showStatus
+              />
+              <div className="chat-window__peer-info">
+                <h2 className="chat-window__peer-name">{peer.name}</h2>
+                <span className="chat-window__peer-status">
+                  {peer.isOnline ? 'Online' : `Last seen ${formatLastSeen(peer.lastSeen)}`}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+
+        {onToggleDetails && (
+          <button
+            type="button"
+            className="chat-window__details-btn"
+            onClick={onToggleDetails}
+            aria-label="Toggle conversation details"
+          >
+            Info
+          </button>
+        )}
+      </header>
+
+      <div className="chat-window__messages">
+        {isLoadingMessages ? (
+          <div className="chat-window__loading">
+            <LoadingSpinner label="Loading messages..." />
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="chat-window__no-messages">
+            <p>No messages yet. Say hello!</p>
+          </div>
+        ) : (
+          <>
+            {hasMoreMessages && onLoadOlder && (
+              <div className="chat-window__load-more">
+                <button
+                  type="button"
+                  className="chat-window__load-more-btn"
+                  onClick={onLoadOlder}
+                  disabled={isLoadingOlder}
+                >
+                  {isLoadingOlder ? 'Loading...' : 'Load older messages'}
+                </button>
+              </div>
+            )}
+            {messages.map((msg) => (
+              <MessageBubble
+                key={msg._id}
+                message={msg}
+                isOwn={msg.senderId === currentUserId}
+                peerId={peer?._id}
+                onReply={handleReply}
+                onDelete={onDeleteMessage}
+                onScrollToQuoted={scrollToMessage}
+              />
+            ))}
+          </>
+        )}
+
+        {isPeerTyping && peer && <TypingIndicator peer={peer} />}
+        <div ref={messagesEndRef} />
+      </div>
+
+      <MessageInput
+        onSend={onSendMessage}
+        onTyping={onTyping}
+        replyTo={replyDraft}
+        onCancelReply={() => setReplyDraft(null)}
+        onError={onComposerError}
+      />
+    </section>
+  );
+};

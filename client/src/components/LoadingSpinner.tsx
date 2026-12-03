@@ -1,4 +1,4 @@
-import './LoadingSpinner.scss';
+import '../styles/components/LoadingSpinner.scss';
 
 interface LoadingSpinnerProps {
   size?: 'sm' | 'md' | 'lg';

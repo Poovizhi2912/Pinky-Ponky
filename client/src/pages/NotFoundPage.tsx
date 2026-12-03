@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import './NotFoundPage.scss';
+import '../styles/pages/NotFoundPage.scss';
 
 export const NotFoundPage = () => {
   return (

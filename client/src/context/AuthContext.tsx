@@ -1,14 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { TOKEN_STORAGE_KEY } from '../services/api';
 import {
   getMeRequest,
   loginRequest,
   logoutRequest,
   registerRequest,
-  type LoginPayload,
-  type RegisterPayload,
-} from '../services/auth.service';
-import type { User } from '../types/chat.types';
+} from '../features/auth/services/auth.service';
+import type { LoginPayload, RegisterPayload } from '../features/auth/types/auth.types';
+import type { User } from '../features/users/types/user.types';
+import { TOKEN_STORAGE_KEY } from '../services/api';
 
 interface AuthContextValue {
   user: User | null;

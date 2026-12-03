@@ -1,0 +1,60 @@
+@use '../variables' as *;
+
+.toast-container {
+  position: fixed;
+  bottom: $space-5;
+  right: $space-5;
+  z-index: $z-toast;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  max-width: 340px;
+}
+
+.toast-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  font-size: $font-size-sm;
+  animation: toast-in $transition-normal;
+
+  &--success {
+    border-left: 4px solid var(--status-success);
+  }
+
+  &--error {
+    border-left: 4px solid var(--status-error);
+  }
+
+  &--info {
+    border-left: 4px solid var(--status-info);
+  }
+
+  &__close {
+    font-size: $font-size-lg;
+    line-height: 1;
+    color: var(--text-muted);
+
+    &:hover {
+      color: var(--text-primary);
+    }
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

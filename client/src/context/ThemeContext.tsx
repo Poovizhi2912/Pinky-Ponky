@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { ThemeMode } from '../types/chat.types';
+import type { ThemeMode } from '../features/chat/types/chat.types';
 
 interface ThemeContextValue {
   theme: ThemeMode;

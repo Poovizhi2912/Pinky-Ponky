@@ -43,6 +43,14 @@ $breakpoints: (
   white-space: nowrap;
 }
 
+@mixin reduce-motion {
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 @mixin custom-scrollbar {
   &::-webkit-scrollbar {
     width: 6px;

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import type { ToastItem, ToastVariant } from '../types/chat.types';
+import type { ToastItem, ToastVariant } from '../features/chat/types/chat.types';
 
 interface ToastContextValue {
   toasts: ToastItem[];

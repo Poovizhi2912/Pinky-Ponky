@@ -1,7 +1,7 @@
 import { resolveMediaUrl } from '../utils/mediaUrl';
 import { getInitials } from '../utils/formatTime';
-import { OnlineStatus } from './OnlineStatus';
-import './Avatar.scss';
+import { OnlineStatus } from '../features/users/components/OnlineStatus';
+import '../styles/components/Avatar.scss';
 
 interface AvatarProps {
   name: string;

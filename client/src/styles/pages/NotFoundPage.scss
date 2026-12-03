@@ -1,0 +1,53 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.not-found-page {
+  min-height: 100%;
+  padding: $space-6;
+  @include flex-center;
+
+  &__card {
+    text-align: center;
+    max-width: 400px;
+    padding: $space-8;
+    border-radius: $radius-lg;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-3;
+
+    h1 {
+      font-size: $font-size-xl;
+    }
+
+    p {
+      font-size: $font-size-sm;
+      color: var(--text-secondary);
+    }
+  }
+
+  &__code {
+    font-size: 3rem;
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1;
+  }
+
+  &__link {
+    margin-top: $space-2;
+    padding: $space-3 $space-5;
+    border-radius: $radius-full;
+    background-color: var(--accent-primary);
+    color: var(--text-on-accent);
+    font-size: $font-size-sm;
+    font-weight: 600;
+
+    &:hover {
+      background-color: var(--accent-primary-hover);
+      text-decoration: none;
+    }
+  }
+}

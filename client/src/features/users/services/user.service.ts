@@ -1,0 +1,40 @@
+import type { User } from '../types/user.types';
+import { api } from '../../../services/api';
+
+interface UsersListResponse {
+  success: boolean;
+  data: {
+    users: User[];
+  };
+}
+
+interface UserResponse {
+  success: boolean;
+  data: {
+    user: User;
+  };
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  username?: string;
+  bio?: string;
+  profilePicture?: string;
+}
+
+export const getUsersRequest = async (search?: string): Promise<User[]> => {
+  const { data } = await api.get<UsersListResponse>('/users', {
+    params: search?.trim() ? { search: search.trim() } : undefined,
+  });
+  return data.data.users;
+};
+
+export const getPublicUserByUsernameRequest = async (username: string): Promise<User> => {
+  const { data } = await api.get<UserResponse>(`/users/${encodeURIComponent(username)}`);
+  return data.data.user;
+};
+
+export const updateProfileRequest = async (payload: UpdateProfilePayload): Promise<User> => {
+  const { data } = await api.patch<UserResponse>('/users/profile', payload);
+  return data.data.user;
+};

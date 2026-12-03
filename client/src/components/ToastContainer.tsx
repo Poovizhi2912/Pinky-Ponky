@@ -1,5 +1,5 @@
 import { useToast } from '../context/ToastContext';
-import './ToastContainer.scss';
+import '../styles/components/ToastContainer.scss';
 
 export const ToastContainer = () => {
   const { toasts, dismissToast } = useToast();

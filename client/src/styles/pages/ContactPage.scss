@@ -1,0 +1,52 @@
+@use '../variables' as *;
+
+.contact-page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+
+  &__loading {
+    display: flex;
+    justify-content: center;
+    padding: $space-4 0;
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    text-align: center;
+  }
+
+  &__hint {
+    font-size: $font-size-xs;
+    color: var(--text-secondary);
+  }
+
+  &__btn {
+    display: inline-block;
+    padding: $space-3 $space-4;
+    border-radius: $radius-md;
+    background-color: var(--accent-primary);
+    color: var(--text-on-accent);
+    font-size: $font-size-sm;
+    font-weight: 600;
+    text-align: center;
+    transition: background-color $transition-fast;
+
+    &:hover {
+      background-color: var(--accent-primary-hover);
+      text-decoration: none;
+    }
+
+    &--secondary {
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+
+      &:hover {
+        background-color: var(--bg-hover);
+      }
+    }
+  }
+}

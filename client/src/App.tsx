@@ -1,18 +1,18 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { GuestRoute } from './components/GuestRoute';
-import { ProtectedRoute } from './components/ProtectedRoute';
+import { LoginPage } from './features/auth/pages/LoginPage';
+import { RegisterPage } from './features/auth/pages/RegisterPage';
+import { ChatDashboardPage } from './features/chat/pages/ChatDashboardPage';
+import { ContactPage } from './features/users/pages/ContactPage';
+import { ProfilePage } from './features/users/pages/ProfilePage';
+import { SettingsPage } from './features/users/pages/SettingsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { GuestRoute } from './routes/GuestRoute';
+import { ProtectedRoute } from './routes/ProtectedRoute';
 import { ToastContainer } from './components/ToastContainer';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
-import { ChatDashboardPage } from './pages/ChatDashboardPage';
-import { ContactPage } from './pages/ContactPage';
-import { LoginPage } from './pages/LoginPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { RegisterPage } from './pages/RegisterPage';
-import { SettingsPage } from './pages/SettingsPage';
 
 export const App = () => {
   return (
