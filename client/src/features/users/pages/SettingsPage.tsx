@@ -8,14 +8,18 @@ import {
   areDesktopNotificationsEnabled,
   setDesktopNotificationsEnabled,
 } from '../../../utils/notificationPreferences';
+import { updateProfileRequest } from '../services/user.service';
+import { getApiErrorMessage } from '../../../services/api';
 import '../../../styles/pages/SubPages.scss';
 
 export const SettingsPage = () => {
   const { theme, toggleTheme } = useTheme();
-  const { logout } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [desktopNotifications, setDesktopNotifications] = useState(false);
+  const [isSavingDiscoverable, setIsSavingDiscoverable] = useState(false);
+  const isDiscoverable = user?.isDiscoverable !== false;
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(
     () => (typeof Notification !== 'undefined' ? Notification.permission : 'denied'),
   );
@@ -91,6 +95,50 @@ export const SettingsPage = () => {
               }}
             >
               {desktopNotifications ? 'On' : 'Off'}
+            </button>
+          </div>
+        </section>
+
+        <section className="subpage__card">
+          <h2>Privacy</h2>
+          <div className="subpage__row">
+            <div className="subpage__row-info">
+              <strong>Public profile in search &amp; sidebar</strong>
+              <span>
+                When off, you stay hidden from the user directory. Your portfolio contact link still
+                works either way.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="subpage__btn subpage__btn--secondary"
+              disabled={!user || isSavingDiscoverable}
+              onClick={() => {
+                if (!user) return;
+                void (async () => {
+                  const next = !isDiscoverable;
+                  setIsSavingDiscoverable(true);
+                  try {
+                    const updated = await updateProfileRequest({ isDiscoverable: next });
+                    setUser(updated);
+                    showToast(
+                      next
+                        ? 'You are visible in search and the sidebar'
+                        : 'You are hidden from search and the sidebar',
+                      'info',
+                    );
+                  } catch (err) {
+                    showToast(
+                      getApiErrorMessage(err, 'Could not update privacy setting'),
+                      'error',
+                    );
+                  } finally {
+                    setIsSavingDiscoverable(false);
+                  }
+                })();
+              }}
+            >
+              {isSavingDiscoverable ? 'Saving...' : isDiscoverable ? 'Public' : 'Private'}
             </button>
           </div>
         </section>

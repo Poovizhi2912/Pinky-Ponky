@@ -35,16 +35,21 @@ export const ChatDashboardPage = () => {
   const isSearchingUsers = useChatStore((s) => s.isSearchingUsers);
   const typingConvIds = useChatStore((s) => s.typingConvIds);
   const loadConversations = useChatStore((s) => s.loadConversations);
+  const loadDirectoryUsers = useChatStore((s) => s.loadDirectoryUsers);
+  const directoryUsers = useChatStore((s) => s.directoryUsers);
+  const isLoadingDirectory = useChatStore((s) => s.isLoadingDirectory);
   const setActiveConversationId = useChatStore((s) => s.setActiveConversationId);
   const setSearchQuery = useChatStore((s) => s.setSearchQuery);
   const handleStartChat = useChatStore((s) => s.handleStartChat);
   const handleLoadOlder = useChatStore((s) => s.handleLoadOlder);
   const handleSendMessage = useChatStore((s) => s.handleSendMessage);
   const handleDeleteMessage = useChatStore((s) => s.handleDeleteMessage);
+  const forwardMessage = useChatStore((s) => s.forwardMessage);
 
   useEffect(() => {
     void loadConversations();
-  }, [loadConversations]);
+    void loadDirectoryUsers();
+  }, [loadConversations, loadDirectoryUsers]);
 
   useEffect(() => {
     const targetConvId = searchParams.get('conversation');
@@ -117,6 +122,9 @@ export const ChatDashboardPage = () => {
           onSelectConversation={(conv: Conversation) => setActiveConversationId(conv._id)}
           searchResults={searchResults}
           isSearchingUsers={isSearchingUsers}
+          directoryUsers={directoryUsers}
+          isLoadingDirectory={isLoadingDirectory}
+          onRefreshDirectory={() => void loadDirectoryUsers()}
           onStartChat={(person) => void handleStartChat(person)}
           isLoading={isLoadingConversations}
         />
@@ -125,6 +133,7 @@ export const ChatDashboardPage = () => {
       <div className="chat-dashboard__main">
         <ChatWindow
           conversation={activeConversation}
+          conversations={conversations}
           messages={activeMessages}
           currentUserId={user._id}
           isLoadingMessages={isLoadingMessages}
@@ -139,6 +148,7 @@ export const ChatDashboardPage = () => {
           onSendMessage={(payload) => void handleSendMessage(payload)}
           onTyping={handleComposerTyping}
           onDeleteMessage={(message, scope) => void handleDeleteMessage(message, scope)}
+          onForwardMessage={forwardMessage}
           onComposerError={(msg) => showToast(msg, 'error')}
           onBackMobile={() => setActiveConversationId(null)}
           onToggleDetails={() => setShowDetails((prev) => !prev)}

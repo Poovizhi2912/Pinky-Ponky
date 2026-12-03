@@ -15,6 +15,7 @@ export const registerSchema = z.object({
       ),
     email: z.string().trim().email('Please provide a valid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+    isDiscoverable: z.boolean().optional(),
   }),
 });
 

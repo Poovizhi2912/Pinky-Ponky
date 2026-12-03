@@ -3,6 +3,7 @@ import { Avatar } from '../../../components/Avatar';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { formatLastSeen } from '../../../utils/formatTime';
 import { MessageBubble } from './MessageBubble';
+import { ForwardMessageModal } from './ForwardMessageModal';
 import { MessageInput, type OutgoingMessage } from './MessageInput';
 import { TypingIndicator } from './TypingIndicator';
 import type { Conversation, Message, ReplyDraft, User } from '../types/chat.types';
@@ -10,6 +11,7 @@ import '../../../styles/components/ChatWindow.scss';
 
 interface ChatWindowProps {
   conversation: Conversation | null;
+  conversations?: Conversation[];
   messages: Message[];
   currentUserId: string;
   isLoadingMessages?: boolean;
@@ -20,6 +22,7 @@ interface ChatWindowProps {
   onSendMessage: (payload: OutgoingMessage) => void;
   onTyping?: (isTyping: boolean) => void;
   onDeleteMessage?: (message: Message, scope: 'me' | 'everyone') => void;
+  onForwardMessage?: (message: Message, targetConversationId: string) => Promise<void>;
   onComposerError?: (message: string) => void;
   onBackMobile?: () => void;
   onToggleDetails?: () => void;
@@ -27,6 +30,7 @@ interface ChatWindowProps {
 
 export const ChatWindow = ({
   conversation,
+  conversations = [],
   messages,
   currentUserId,
   isLoadingMessages = false,
@@ -37,12 +41,15 @@ export const ChatWindow = ({
   onSendMessage,
   onTyping,
   onDeleteMessage,
+  onForwardMessage,
   onComposerError,
   onBackMobile,
   onToggleDetails,
 }: ChatWindowProps) => {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const [replyDraft, setReplyDraft] = useState<ReplyDraft | null>(null);
+  const [forwardMessage, setForwardMessage] = useState<Message | null>(null);
+  const [isForwarding, setIsForwarding] = useState(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -50,6 +57,7 @@ export const ChatWindow = ({
 
   useEffect(() => {
     setReplyDraft(null);
+    setForwardMessage(null);
   }, [conversation?._id]);
 
   const scrollToMessage = (messageId: string) => {
@@ -175,6 +183,7 @@ export const ChatWindow = ({
                 isOwn={msg.senderId === currentUserId}
                 peerId={peer?._id}
                 onReply={handleReply}
+                onForward={onForwardMessage ? (msg) => setForwardMessage(msg) : undefined}
                 onDelete={onDeleteMessage}
                 onScrollToQuoted={scrollToMessage}
               />
@@ -193,6 +202,28 @@ export const ChatWindow = ({
         onCancelReply={() => setReplyDraft(null)}
         onError={onComposerError}
       />
+
+      {forwardMessage && onForwardMessage && conversation && (
+        <ForwardMessageModal
+          message={forwardMessage}
+          conversations={conversations}
+          currentConversationId={conversation._id}
+          currentUserId={currentUserId}
+          isSubmitting={isForwarding}
+          onClose={() => setForwardMessage(null)}
+          onSelect={(target) => {
+            void (async () => {
+              setIsForwarding(true);
+              try {
+                await onForwardMessage(forwardMessage, target._id);
+                setForwardMessage(null);
+              } finally {
+                setIsForwarding(false);
+              }
+            })();
+          }}
+        />
+      )}
     </section>
   );
 };

@@ -72,6 +72,10 @@
     max-height: 220px;
     overflow-y: auto;
     @include custom-scrollbar;
+
+    &--directory {
+      max-height: 280px;
+    }
   }
 
   &__section-title {
@@ -100,6 +104,42 @@
     align-items: center;
     gap: $space-2;
     padding: $space-1 0;
+    flex-wrap: wrap;
+  }
+
+  &__person-actions {
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  &__person-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: $radius-full;
+    @include flex-center;
+    font-size: $font-size-xs;
+    line-height: 1;
+    opacity: 0.75;
+    transition: background-color $transition-fast, opacity $transition-fast;
+
+    &:hover {
+      background-color: var(--bg-hover);
+      opacity: 1;
+    }
+
+    &--active {
+      opacity: 1;
+      background-color: var(--bg-hover);
+    }
+  }
+
+  &__pin-badge {
+    font-size: $font-size-xs;
+    font-weight: 500;
+    color: var(--text-muted);
   }
 
   &__person-meta {

@@ -20,6 +20,7 @@ export interface UpdateProfilePayload {
   username?: string;
   bio?: string;
   profilePicture?: string;
+  isDiscoverable?: boolean;
 }
 
 export const getUsersRequest = async (search?: string): Promise<User[]> => {

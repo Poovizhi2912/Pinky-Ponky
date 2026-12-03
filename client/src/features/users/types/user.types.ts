@@ -7,4 +7,6 @@ export interface User {
   bio?: string;
   isOnline: boolean;
   lastSeen: string;
+  /** Directory visibility; contact link works regardless */
+  isDiscoverable?: boolean;
 }

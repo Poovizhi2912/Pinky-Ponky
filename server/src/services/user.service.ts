@@ -20,6 +20,7 @@ export const listUsers = async (
 ): Promise<IUser[]> => {
   const filter: Record<string, unknown> = {
     _id: { $ne: currentUserId },
+    isDiscoverable: { $ne: false },
   };
 
   if (searchQuery && searchQuery.trim().length > 0) {
@@ -74,6 +75,7 @@ export const updateProfile = async (
   if (input.username !== undefined) updateFields.username = input.username.toLowerCase();
   if (input.bio !== undefined) updateFields.bio = input.bio;
   if (input.profilePicture !== undefined) updateFields.profilePicture = input.profilePicture;
+  if (input.isDiscoverable !== undefined) updateFields.isDiscoverable = input.isDiscoverable;
 
   const updated = await UserModel.findByIdAndUpdate(userId, updateFields, {
     new: true,

@@ -35,8 +35,11 @@ interface ChatState {
   searchQuery: string;
   searchResults: User[];
   isSearchingUsers: boolean;
+  directoryUsers: User[];
+  isLoadingDirectory: boolean;
   typingConvIds: Record<string, boolean>;
   loadConversations: () => Promise<void>;
+  loadDirectoryUsers: () => Promise<void>;
   setActiveConversationId: (id: string | null) => void;
   setSearchQuery: (query: string) => void;
   setTypingForConversation: (conversationId: string, isTyping: boolean) => void;
@@ -51,6 +54,7 @@ interface ChatState {
   handleLoadOlder: () => Promise<void>;
   handleSendMessage: (payload: OutgoingMessage) => Promise<void>;
   handleDeleteMessage: (message: Message, scope: 'me' | 'everyone') => Promise<void>;
+  forwardMessage: (message: Message, targetConversationId: string) => Promise<void>;
   upsertConversationFromEvent: (payload: {
     conversationId: string;
     lastMessage: Message;
@@ -75,6 +79,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   searchQuery: '',
   searchResults: [],
   isSearchingUsers: false,
+  directoryUsers: [],
+  isLoadingDirectory: false,
   typingConvIds: {},
 
   loadConversations: async () => {
@@ -85,6 +91,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
       showToast(getApiErrorMessage(err, 'Failed to load conversations'), 'error');
     } finally {
       set({ isLoadingConversations: false });
+    }
+  },
+
+  loadDirectoryUsers: async () => {
+    set({ isLoadingDirectory: true });
+    try {
+      const users = await getUsersRequest();
+      set({ directoryUsers: users });
+    } catch {
+      set({ directoryUsers: [] });
+    } finally {
+      set({ isLoadingDirectory: false });
     }
   },
 
@@ -355,6 +373,59 @@ export const useChatStore = create<ChatState>((set, get) => ({
       });
     } catch (err) {
       showToast(getApiErrorMessage(err, 'Failed to send message'), 'error');
+    }
+  },
+
+  forwardMessage: async (message, targetConversationId) => {
+    if (message.deletedForEveryone) {
+      showToast('Cannot forward a deleted message', 'error');
+      return;
+    }
+
+    const clientTempId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const body = {
+      conversationId: targetConversationId,
+      content: message.content,
+      messageType: message.messageType,
+      fileName: message.fileName,
+      mimeType: message.mimeType,
+      clientTempId,
+    };
+
+    try {
+      const sent = await sendMessageRequest(body);
+
+      set((state) => {
+        const exists = state.conversations.some((c) => c._id === targetConversationId);
+        const conversations = state.conversations.map((c) => {
+          if (c._id !== targetConversationId) return c;
+          return {
+            ...c,
+            lastMessage: sent,
+            updatedAt: sent.createdAt,
+          };
+        });
+        const sorted = [...conversations].sort(
+          (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+        );
+        const existing = state.messagesByConv[targetConversationId] ?? [];
+        const nextMessages =
+          existing.some((m) => m._id === sent._id) ? existing : [...existing, sent];
+        return {
+          conversations: exists ? sorted : state.conversations,
+          messagesByConv: exists
+            ? { ...state.messagesByConv, [targetConversationId]: nextMessages }
+            : state.messagesByConv,
+        };
+      });
+
+      if (!get().conversations.some((c) => c._id === targetConversationId)) {
+        await get().loadConversations();
+      }
+
+      showToast('Message forwarded', 'success');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Failed to forward message'), 'error');
     }
   },
 

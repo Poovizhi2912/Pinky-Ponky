@@ -3,6 +3,7 @@ export interface RegisterPayload {
   username: string;
   email: string;
   password: string;
+  isDiscoverable?: boolean;
 }
 
 export interface LoginPayload {

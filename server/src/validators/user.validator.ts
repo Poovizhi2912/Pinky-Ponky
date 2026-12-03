@@ -27,6 +27,7 @@ export const updateProfileSchema = z.object({
         'Profile picture must be a valid URL or an uploaded image',
       )
       .optional(),
+    isDiscoverable: z.boolean().optional(),
   }),
 });
 

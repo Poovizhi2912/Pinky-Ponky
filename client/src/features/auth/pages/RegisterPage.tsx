@@ -30,6 +30,8 @@ export const RegisterPage = () => {
       return;
     }
 
+    const cameFromContactLink = /^\/contact\/[a-z0-9_.-]+$/i.test(redirectPath);
+
     setError('');
     setIsSubmitting(true);
     try {
@@ -38,6 +40,7 @@ export const RegisterPage = () => {
         username: trimmedUsername,
         email: email.trim(),
         password,
+        isDiscoverable: !cameFromContactLink,
       });
       showToast('Account created successfully!', 'success');
       navigate(redirectPath, { replace: true });
@@ -73,7 +76,7 @@ export const RegisterPage = () => {
           <input
             id="register-username"
             type="text"
-            placeholder="alex.rivera"
+            placeholder="alex"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required

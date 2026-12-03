@@ -153,11 +153,9 @@
   }
 
   &__menu {
-    position: absolute;
-    top: $space-6;
-    right: 0;
-    z-index: 30;
-    min-width: 160px;
+    position: fixed;
+    z-index: $z-toast - 5;
+    min-width: 168px;
     animation: menu-pop 0.2s ease-out both;
     @include reduce-motion;
     padding: $space-1;

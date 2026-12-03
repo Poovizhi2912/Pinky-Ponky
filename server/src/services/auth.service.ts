@@ -30,6 +30,7 @@ export const registerUser = async (input: RegisterInput): Promise<AuthResult> =>
     password: input.password,
     isOnline: true,
     lastSeen: new Date(),
+    isDiscoverable: input.isDiscoverable !== false,
   });
 
   const token = signToken(user._id.toString());

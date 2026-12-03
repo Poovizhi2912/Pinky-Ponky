@@ -10,6 +10,8 @@ export interface IUser extends Document {
   bio?: string;
   isOnline: boolean;
   lastSeen: Date;
+  /** When false, user is hidden from directory search/sidebar but /contact/:username still works */
+  isDiscoverable: boolean;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -67,6 +69,10 @@ const userSchema = new Schema<IUser>(
     lastSeen: {
       type: Date,
       default: Date.now,
+    },
+    isDiscoverable: {
+      type: Boolean,
+      default: true,
     },
   },
   {

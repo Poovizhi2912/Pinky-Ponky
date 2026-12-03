@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Message, MessageDeliveryStatus } from '../types/chat.types';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { formatMessageTime } from '../../../utils/formatTime';
@@ -9,6 +10,7 @@ interface MessageBubbleProps {
   isOwn: boolean;
   peerId?: string;
   onReply?: (message: Message, selectedSnippet?: string) => void;
+  onForward?: (message: Message) => void;
   onDelete?: (message: Message, scope: 'me' | 'everyone') => void;
   onScrollToQuoted?: (messageId: string) => void;
 }
@@ -20,18 +22,25 @@ const getDeliveryStatus = (message: Message, peerId?: string): MessageDeliverySt
 };
 
 const DELETE_FOR_EVERYONE_MAX_MS = 24 * 60 * 60 * 1000;
+const MENU_WIDTH = 168;
+const MENU_GAP = 6;
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 export const MessageBubble = ({
   message,
   isOwn,
   peerId,
   onReply,
+  onForward,
   onDelete,
   onScrollToQuoted,
 }: MessageBubbleProps) => {
   const status = isOwn ? getDeliveryStatus(message, peerId) : null;
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const canDeleteForEveryone =
@@ -39,14 +48,46 @@ export const MessageBubble = ({
     !message.deletedForEveryone &&
     Date.now() - new Date(message.createdAt).getTime() < DELETE_FOR_EVERYONE_MAX_MS;
 
+  const hasMenu = Boolean(onReply || onForward || onDelete);
+
+  const updateMenuPosition = useCallback(() => {
+    const anchor = toggleRef.current ?? bubbleRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    let left = rect.right - MENU_WIDTH;
+    let top = rect.bottom + MENU_GAP;
+    left = clamp(left, 8, window.innerWidth - MENU_WIDTH - 8);
+    top = clamp(top, 8, window.innerHeight - 8);
+    setMenuPos({ top, left });
+  }, []);
+
+  const openMenu = useCallback(() => {
+    updateMenuPosition();
+    setMenuOpen(true);
+  }, [updateMenuPosition]);
+
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    updateMenuPosition();
+  }, [menuOpen, updateMenuPosition]);
+
   useEffect(() => {
     if (!menuOpen) return;
     const onDocClick = (e: MouseEvent) => {
-      if (menuRef.current?.contains(e.target as Node)) return;
+      const target = e.target as Node;
+      if (menuRef.current?.contains(target)) return;
+      if (toggleRef.current?.contains(target)) return;
       setMenuOpen(false);
     };
+    const onDismiss = () => setMenuOpen(false);
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    window.addEventListener('resize', onDismiss);
+    window.addEventListener('scroll', onDismiss, true);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('resize', onDismiss);
+      window.removeEventListener('scroll', onDismiss, true);
+    };
   }, [menuOpen]);
 
   const getSelectedSnippet = (): string | undefined => {
@@ -128,6 +169,59 @@ export const MessageBubble = ({
     return <p className="message-bubble__content">{message.content}</p>;
   };
 
+  const menu =
+    menuOpen && menuPos ? (
+      <div
+        ref={menuRef}
+        className="message-bubble__menu"
+        role="menu"
+        style={{ top: menuPos.top, left: menuPos.left }}
+      >
+        {onReply && (
+          <button type="button" role="menuitem" onClick={handleReply}>
+            Reply
+          </button>
+        )}
+        {onForward && !message.deletedForEveryone && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onForward(message);
+              setMenuOpen(false);
+            }}
+          >
+            Forward
+          </button>
+        )}
+        {onDelete && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onDelete(message, 'me');
+              setMenuOpen(false);
+            }}
+          >
+            Delete for me
+          </button>
+        )}
+        {onDelete && canDeleteForEveryone && (
+          <button
+            type="button"
+            role="menuitem"
+            className="message-bubble__menu-danger"
+            onClick={() => {
+              onDelete(message, 'everyone');
+              setMenuOpen(false);
+            }}
+          >
+            Delete for everyone
+          </button>
+        )}
+      </div>
+    ) : null;
+
   return (
     <div
       className={`message-row ${isOwn ? 'message-row--own' : 'message-row--peer'}`}
@@ -137,9 +231,9 @@ export const MessageBubble = ({
         ref={bubbleRef}
         className={`message-bubble ${isOwn ? 'message-bubble--own' : 'message-bubble--peer'}`}
         onContextMenu={(e) => {
-          if (!onReply && !onDelete) return;
+          if (!hasMenu) return;
           e.preventDefault();
-          setMenuOpen(true);
+          openMenu();
         }}
       >
         {message.replyTo && !message.deletedForEveryone && (
@@ -166,51 +260,20 @@ export const MessageBubble = ({
           )}
         </div>
 
-        {(onReply || onDelete) && (
+        {hasMenu && (
           <button
+            ref={toggleRef}
             type="button"
             className="message-bubble__menu-toggle"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => (menuOpen ? setMenuOpen(false) : openMenu())}
             aria-label="Message options"
+            aria-expanded={menuOpen}
           >
             ⋮
           </button>
         )}
 
-        {menuOpen && (
-          <div ref={menuRef} className="message-bubble__menu" role="menu">
-            {onReply && (
-              <button type="button" role="menuitem" onClick={handleReply}>
-                Reply
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onDelete(message, 'me');
-                  setMenuOpen(false);
-                }}
-              >
-                Delete for me
-              </button>
-            )}
-            {onDelete && canDeleteForEveryone && (
-              <button
-                type="button"
-                role="menuitem"
-                className="message-bubble__menu-danger"
-                onClick={() => {
-                  onDelete(message, 'everyone');
-                  setMenuOpen(false);
-                }}
-              >
-                Delete for everyone
-              </button>
-            )}
-          </div>
-        )}
+        {menu && createPortal(menu, document.body)}
       </div>
     </div>
   );

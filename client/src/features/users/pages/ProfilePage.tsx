@@ -106,7 +106,10 @@ export const ProfilePage = () => {
           <div className="subpage__row">
             <div className="subpage__row-info">
               <strong>{contactUrl}</strong>
-              <span>Share this permanent link on your portfolio so visitors can message you.</span>
+              <span>
+                Share this permanent link on your portfolio so visitors can message you. Directory
+                privacy is controlled in Settings and does not affect this link.
+              </span>
             </div>
             <button
               type="button"
