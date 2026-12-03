@@ -4,7 +4,7 @@ import { ErrorMessage } from '../../../components/ErrorMessage';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { AuthLayout } from '../../auth/layouts/AuthLayout';
 import { contactByUsernameRequest } from '../../chat/services/conversation.service';
-import { useAuth } from '../../../context/AuthContext';
+import { useAuth } from '../../../stores/authStore';
 import { ProfileCard } from '../components/ProfileCard';
 import { getPublicUserByUsernameRequest } from '../services/user.service';
 import type { User } from '../types/user.types';

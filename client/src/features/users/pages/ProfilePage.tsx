@@ -1,8 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorMessage } from '../../../components/ErrorMessage';
-import { useAuth } from '../../../context/AuthContext';
-import { useToast } from '../../../context/ToastContext';
+import { useAuth } from '../../../stores/authStore';
+import { useToast } from '../../../stores/toastStore';
 import { uploadProfileAvatarRequest } from '../../chat/services/upload.service';
 import { ProfileCard } from '../components/ProfileCard';
 import { updateProfileRequest } from '../services/user.service';

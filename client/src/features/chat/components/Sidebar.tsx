@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useTheme } from '../../../context/ThemeContext';
+import { useTheme } from '../../../hooks/useTheme';
 import type { Conversation, User } from '../types/chat.types';
 import { Avatar } from '../../../components/Avatar';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';

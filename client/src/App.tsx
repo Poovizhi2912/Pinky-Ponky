@@ -8,41 +8,33 @@ import { SettingsPage } from './features/users/pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { GuestRoute } from './routes/GuestRoute';
 import { ProtectedRoute } from './routes/ProtectedRoute';
+import { AuthInitializer } from './components/AuthInitializer';
 import { ToastContainer } from './components/ToastContainer';
-import { AuthProvider } from './context/AuthContext';
-import { SocketProvider } from './context/SocketContext';
-import { ThemeProvider } from './context/ThemeContext';
-import { ToastProvider } from './context/ToastContext';
 
 export const App = () => {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <SocketProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route path="/contact/:username" element={<ContactPage />} />
+    <>
+      <AuthInitializer />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/contact/:username" element={<ContactPage />} />
 
-                <Route element={<GuestRoute />}>
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                </Route>
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
 
-                <Route element={<ProtectedRoute />}>
-                  <Route path="/" element={<ChatDashboardPage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<ChatDashboardPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+          </Route>
 
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-              <ToastContainer />
-            </BrowserRouter>
-          </SocketProvider>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+        <ToastContainer />
+      </BrowserRouter>
+    </>
   );
 };
 

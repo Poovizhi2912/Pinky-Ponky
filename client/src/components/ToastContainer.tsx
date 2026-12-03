@@ -1,4 +1,4 @@
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../stores/toastStore';
 import '../styles/components/ToastContainer.scss';
 
 export const ToastContainer = () => {

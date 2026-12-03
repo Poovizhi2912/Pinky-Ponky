@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../context/AuthContext';
-import { useTheme } from '../../../context/ThemeContext';
-import { useToast } from '../../../context/ToastContext';
+import { useAuth } from '../../../stores/authStore';
+import { useTheme } from '../../../hooks/useTheme';
+import { useToast } from '../../../stores/toastStore';
 import { requestNotificationPermission } from '../../../utils/desktopNotifications';
 import {
   areDesktopNotificationsEnabled,

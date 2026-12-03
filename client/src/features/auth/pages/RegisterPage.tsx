@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorMessage } from '../../../components/ErrorMessage';
-import { useAuth } from '../../../context/AuthContext';
-import { useToast } from '../../../context/ToastContext';
+import { useAuth } from '../../../stores/authStore';
+import { useToast } from '../../../stores/toastStore';
 import { getApiErrorMessage } from '../../../services/api';
 import { AuthLayout } from '../layouts/AuthLayout';
 import '../../../styles/pages/AuthPages.scss';

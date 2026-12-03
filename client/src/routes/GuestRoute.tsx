@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../stores/authStore';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 
 export const GuestRoute = () => {
