@@ -128,13 +128,6 @@ export const Sidebar = ({
     [searchResults, pinnedIds],
   );
 
-  const peopleToShow = hasSearch
-    ? searchVisible
-    : peopleFilter === 'recent'
-      ? recentVisible
-      : directoryVisible;
-  const peopleLoading = hasSearch ? isSearchingUsers : isLoadingDirectory;
-
   const conversationByPeerId = useMemo(() => {
     const map = new Map<string, Conversation>();
     for (const conv of conversations) {
@@ -143,6 +136,40 @@ export const Sidebar = ({
     }
     return map;
   }, [conversations, currentUser._id]);
+
+  /** In All/search: peers with a chat appear once (conversations list, or People if pinned). */
+  const peopleToShow = useMemo(() => {
+    const base = hasSearch
+      ? searchVisible
+      : peopleFilter === 'recent'
+        ? recentVisible
+        : directoryVisible;
+
+    const withoutConversationDupes =
+      peopleFilter === 'recent'
+        ? base
+        : base.filter((person) => {
+            if (!conversationByPeerId.has(person._id)) return true;
+            return pinnedIds.includes(person._id);
+          });
+
+    const seen = new Set<string>();
+    return withoutConversationDupes.filter((person) => {
+      if (seen.has(person._id)) return false;
+      seen.add(person._id);
+      return true;
+    });
+  }, [
+    conversationByPeerId,
+    directoryVisible,
+    hasSearch,
+    peopleFilter,
+    pinnedIds,
+    recentVisible,
+    searchVisible,
+  ]);
+
+  const peopleLoading = hasSearch ? isSearchingUsers : isLoadingDirectory;
 
   const recentConversations = useMemo(() => {
     const pinIndex = new Map(pinnedIds.map((id, i) => [id, i]));
@@ -162,14 +189,20 @@ export const Sidebar = ({
   }, [conversations, currentUser._id, pinnedIds]);
 
   const conversationsForList = useMemo(() => {
-    if (hasSearch) return conversations;
     if (peopleFilter === 'recent') return [];
+
     const pinned = new Set(pinnedIds);
+    const seenPeerIds = new Set<string>();
+
     return conversations.filter((conv) => {
       const peer = conv.participants.find((p) => p._id !== currentUser._id);
-      return !peer || !pinned.has(peer._id);
+      if (!peer) return false;
+      if (pinned.has(peer._id)) return false;
+      if (seenPeerIds.has(peer._id)) return false;
+      seenPeerIds.add(peer._id);
+      return true;
     });
-  }, [conversations, currentUser._id, hasSearch, peopleFilter, pinnedIds]);
+  }, [conversations, currentUser._id, peopleFilter, pinnedIds]);
 
   const showConversationList = hasSearch || peopleFilter === 'all';
 

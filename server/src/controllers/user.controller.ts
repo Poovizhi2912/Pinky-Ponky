@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import * as contactLinkService from '../services/contactLink.service';
 import * as userService from '../services/user.service';
 import { AuthenticatedRequest } from '../types/auth.types';
 import { AppError } from '../utils/AppError';
@@ -30,8 +31,37 @@ export const updateProfile = asyncHandler(async (req: AuthenticatedRequest, res:
     throw new AppError('Authentication required.', 401);
   }
   const user = await userService.updateProfile(req.user.id, req.body);
+  const clientUser = await userService.toClientUser(user);
   res.status(200).json({
     success: true,
-    data: { user },
+    data: { user: clientUser },
   });
 });
+
+export const getContactLinkVisitors = asyncHandler(
+  async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401);
+    }
+    const visitors = await contactLinkService.listContactLinkVisitors(req.user.id);
+    res.status(200).json({
+      success: true,
+      data: { visitors },
+    });
+  },
+);
+
+export const setContactLinkVisitorPublished = asyncHandler(
+  async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401);
+    }
+    const visitorId = String(req.params.visitorId || '');
+    const published = Boolean(req.body?.published);
+    await contactLinkService.setVisitorPublishedByOwner(req.user.id, visitorId, published);
+    res.status(200).json({
+      success: true,
+      data: { visitorId, published },
+    });
+  },
+);

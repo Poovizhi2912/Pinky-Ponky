@@ -60,6 +60,11 @@
     @include truncate;
   }
 
+  @include respond-below('md') {
+    padding: $space-2 $space-3;
+    gap: $space-2;
+  }
+
   &__badge {
     min-width: 20px;
     height: 20px;

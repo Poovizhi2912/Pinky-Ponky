@@ -25,6 +25,10 @@
 .message-bubble {
   position: relative;
   max-width: min(72%, 520px);
+
+  @include respond-below('md') {
+    max-width: min(88%, 520px);
+  }
   padding: $space-3 $space-4;
   border-radius: $radius-lg;
   box-shadow: var(--shadow-sm);

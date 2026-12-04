@@ -175,7 +175,7 @@
     align-items: center;
     gap: $space-2;
     padding: $space-1 0;
-    flex-wrap: wrap;
+    min-width: 0;
   }
 
   &__person-actions {
@@ -285,5 +285,63 @@
   &__user-sub {
     font-size: $font-size-xs;
     color: var(--text-muted);
+  }
+
+  @include respond-below('md') {
+    border-right: none;
+
+    &__header {
+      padding: 0 $space-3;
+      padding-top: env(safe-area-inset-top, 0px);
+      height: auto;
+      min-height: $header-height;
+    }
+
+    &__title {
+      font-size: $font-size-md;
+    }
+
+    &__search {
+      flex-direction: column;
+      align-items: stretch;
+      padding: $space-2 $space-3;
+      gap: $space-2;
+    }
+
+    &__people-filter {
+      align-self: stretch;
+      justify-content: center;
+
+      &-btn {
+        flex: 1;
+        padding: $space-2;
+        font-size: $font-size-xs;
+      }
+    }
+
+    &__people {
+      padding: $space-2 $space-3;
+
+      &--directory:not(&--recent) {
+        flex: 0 1 auto;
+        max-height: min(200px, 32dvh);
+      }
+    }
+
+    &__footer {
+      padding: $space-2 $space-3;
+      padding-bottom: calc(#{$space-3} + env(safe-area-inset-bottom, 0px));
+    }
+
+    &__person-icon-btn {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  @include respond-below('sm') {
+    &__brand-dot {
+      display: none;
+    }
   }
 }

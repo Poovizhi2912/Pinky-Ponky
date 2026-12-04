@@ -8,7 +8,12 @@ import {
   areDesktopNotificationsEnabled,
   setDesktopNotificationsEnabled,
 } from '../../../utils/notificationPreferences';
-import { updateProfileRequest } from '../services/user.service';
+import {
+  getContactLinkVisitorsRequest,
+  setContactLinkVisitorPublishedRequest,
+  updateProfileRequest,
+} from '../services/user.service';
+import type { ContactLinkVisitor } from '../types/user.types';
 import { getApiErrorMessage } from '../../../services/api';
 import '../../../styles/pages/SubPages.scss';
 
@@ -20,6 +25,10 @@ export const SettingsPage = () => {
   const [desktopNotifications, setDesktopNotifications] = useState(false);
   const [isSavingDiscoverable, setIsSavingDiscoverable] = useState(false);
   const isDiscoverable = user?.isDiscoverable !== false;
+  const directoryManagedBy = user?.directoryManagedByLinkOwner;
+  const [contactVisitors, setContactVisitors] = useState<ContactLinkVisitor[]>([]);
+  const [isLoadingVisitors, setIsLoadingVisitors] = useState(true);
+  const [publishingVisitorId, setPublishingVisitorId] = useState<string | null>(null);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(
     () => (typeof Notification !== 'undefined' ? Notification.permission : 'denied'),
   );
@@ -28,10 +37,54 @@ export const SettingsPage = () => {
     setDesktopNotifications(areDesktopNotificationsEnabled());
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadVisitors = async () => {
+      setIsLoadingVisitors(true);
+      try {
+        const visitors = await getContactLinkVisitorsRequest();
+        if (!cancelled) setContactVisitors(visitors);
+      } catch {
+        if (!cancelled) setContactVisitors([]);
+      } finally {
+        if (!cancelled) setIsLoadingVisitors(false);
+      }
+    };
+    void loadVisitors();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleLogout = async () => {
     await logout();
     showToast('Signed out', 'info');
     navigate('/login');
+  };
+
+  const handleVisitorPublishedToggle = async (visitor: ContactLinkVisitor) => {
+    const next = !visitor.publishedToDirectory;
+    setPublishingVisitorId(visitor.visitorId);
+    try {
+      await setContactLinkVisitorPublishedRequest(visitor.visitorId, next);
+      setContactVisitors((rows) =>
+        rows.map((row) =>
+          row.visitorId === visitor.visitorId
+            ? { ...row, publishedToDirectory: next }
+            : row,
+        ),
+      );
+      showToast(
+        next
+          ? `@${visitor.username} can now appear in the global directory`
+          : `@${visitor.username} is private in the global directory again`,
+        'info',
+      );
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Could not update guest visibility'), 'error');
+    } finally {
+      setPublishingVisitorId(null);
+    }
   };
 
   return (
@@ -104,17 +157,24 @@ export const SettingsPage = () => {
           <div className="subpage__row">
             <div className="subpage__row-info">
               <strong>Public profile in search &amp; sidebar</strong>
-              <span>
-                When off, you stay hidden from the user directory. Your portfolio contact link still
-                works either way.
-              </span>
+              {directoryManagedBy ? (
+                <span>
+                  You joined through @{directoryManagedBy.username}&apos;s contact link. Only they
+                  can choose whether you appear in the global directory.
+                </span>
+              ) : (
+                <span>
+                  When off, you are hidden from the global directory and search. You and anyone who
+                  messaged you via your contact link still see each other in the sidebar.
+                </span>
+              )}
             </div>
             <button
               type="button"
               className="subpage__btn subpage__btn--secondary"
-              disabled={!user || isSavingDiscoverable}
+              disabled={!user || isSavingDiscoverable || Boolean(directoryManagedBy)}
               onClick={() => {
-                if (!user) return;
+                if (!user || directoryManagedBy) return;
                 void (async () => {
                   const next = !isDiscoverable;
                   setIsSavingDiscoverable(true);
@@ -138,9 +198,49 @@ export const SettingsPage = () => {
                 })();
               }}
             >
-              {isSavingDiscoverable ? 'Saving...' : isDiscoverable ? 'Public' : 'Private'}
+              {directoryManagedBy
+                ? 'Managed by host'
+                : isSavingDiscoverable
+                  ? 'Saving...'
+                  : isDiscoverable
+                    ? 'Public'
+                    : 'Private'}
             </button>
           </div>
+        </section>
+
+        <section className="subpage__card">
+          <h2>Contact link guests</h2>
+          <p className="subpage__card-lead">
+            People who opened your direct contact link. You decide whether each guest appears in the
+            global directory for everyone.
+          </p>
+          {isLoadingVisitors ? (
+            <p>Loading guests…</p>
+          ) : contactVisitors.length === 0 ? (
+            <p>No one has joined via your link yet.</p>
+          ) : (
+            contactVisitors.map((visitor) => (
+              <div className="subpage__row" key={visitor.visitorId}>
+                <div className="subpage__row-info">
+                  <strong>{visitor.name}</strong>
+                  <span>@{visitor.username}</span>
+                </div>
+                <button
+                  type="button"
+                  className="subpage__btn subpage__btn--secondary"
+                  disabled={publishingVisitorId === visitor.visitorId}
+                  onClick={() => void handleVisitorPublishedToggle(visitor)}
+                >
+                  {publishingVisitorId === visitor.visitorId
+                    ? 'Saving...'
+                    : visitor.publishedToDirectory
+                      ? 'Public'
+                      : 'Private'}
+                </button>
+              </div>
+            ))
+          )}
         </section>
 
         <section className="subpage__card">

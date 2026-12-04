@@ -1,6 +1,6 @@
 /** Local fallback when Vite env vars are unset (development only — see `.env.example`). */
-const DEV_API_URL = 'http://localhost:5000/api';
-const DEV_SOCKET_URL = 'http://localhost:5000';
+const DEV_API_URL = 'http://localhost:9001/api';
+const DEV_SOCKET_URL = 'http://localhost:9001';
 
 const trimTrailingSlash = (url: string): string => url.replace(/\/+$/, '');
 

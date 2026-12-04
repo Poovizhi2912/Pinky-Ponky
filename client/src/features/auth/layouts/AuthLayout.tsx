@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTheme } from '../../../hooks/useTheme';
 import '../../../styles/layouts/AuthLayout.scss';
+import { DarkThemeIcon, LightThemeIcon } from '../../../assets/ExportIcons';
 
 interface AuthLayoutProps {
   title: string;
@@ -19,7 +20,7 @@ export const AuthLayout = ({ title, subtitle, children }: AuthLayoutProps) => {
         onClick={toggleTheme}
         aria-label="Toggle theme"
       >
-        {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
+        {theme === 'light' ? <DarkThemeIcon /> : <LightThemeIcon />}
       </button>
 
       <section className="auth-layout__card">

@@ -4,7 +4,8 @@ import { ErrorMessage } from '../../../components/ErrorMessage';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { AuthLayout } from '../../auth/layouts/AuthLayout';
 import { contactByUsernameRequest } from '../../chat/services/conversation.service';
-import { useAuth } from '../../../stores/authStore';
+import { getMeRequest } from '../../auth/services/auth.service';
+import { useAuth, useAuthStore } from '../../../stores/authStore';
 import { ProfileCard } from '../components/ProfileCard';
 import { getPublicUserByUsernameRequest } from '../services/user.service';
 import type { User } from '../types/user.types';
@@ -68,6 +69,12 @@ export const ContactPage = () => {
       try {
         const conversation = await contactByUsernameRequest(username);
         if (!cancelled) {
+          try {
+            const me = await getMeRequest();
+            useAuthStore.getState().setUser(me);
+          } catch {
+            // Profile refresh is optional; chat can still open.
+          }
           navigate(`/?conversation=${encodeURIComponent(conversation._id)}`, { replace: true });
         }
       } catch (err) {

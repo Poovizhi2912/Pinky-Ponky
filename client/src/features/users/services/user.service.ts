@@ -1,4 +1,4 @@
-import type { User } from '../types/user.types';
+import type { ContactLinkVisitor, User } from '../types/user.types';
 import { api } from '../../../services/api';
 
 interface UsersListResponse {
@@ -37,5 +37,24 @@ export const getPublicUserByUsernameRequest = async (username: string): Promise<
 
 export const updateProfileRequest = async (payload: UpdateProfilePayload): Promise<User> => {
   const { data } = await api.patch<UserResponse>('/users/profile', payload);
-  return data.data.user;
+  return data.data.user as User;
+};
+
+interface ContactLinkVisitorsResponse {
+  success: boolean;
+  data: { visitors: ContactLinkVisitor[] };
+}
+
+export const getContactLinkVisitorsRequest = async (): Promise<ContactLinkVisitor[]> => {
+  const { data } = await api.get<ContactLinkVisitorsResponse>('/users/contact-link/visitors');
+  return data.data.visitors;
+};
+
+export const setContactLinkVisitorPublishedRequest = async (
+  visitorId: string,
+  published: boolean,
+): Promise<void> => {
+  await api.patch(`/users/contact-link/visitors/${encodeURIComponent(visitorId)}/published`, {
+    published,
+  });
 };

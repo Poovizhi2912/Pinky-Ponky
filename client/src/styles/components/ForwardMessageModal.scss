@@ -9,6 +9,8 @@
   align-items: center;
   justify-content: center;
   padding: $space-4;
+  padding-top: calc(#{$space-4} + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(#{$space-4} + env(safe-area-inset-bottom, 0px));
 
   &__backdrop {
     position: absolute;

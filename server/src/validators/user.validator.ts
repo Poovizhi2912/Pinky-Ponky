@@ -31,4 +31,13 @@ export const updateProfileSchema = z.object({
   }),
 });
 
+export const setContactLinkVisitorPublishedSchema = z.object({
+  body: z.object({
+    published: z.boolean(),
+  }),
+  params: z.object({
+    visitorId: z.string().min(1),
+  }),
+});
+
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>['body'];

@@ -47,8 +47,7 @@ export const ChatDashboardPage = () => {
   const forwardMessage = useChatStore((s) => s.forwardMessage);
 
   useEffect(() => {
-    void loadConversations();
-    void loadDirectoryUsers();
+    void loadConversations().then(() => void loadDirectoryUsers());
   }, [loadConversations, loadDirectoryUsers]);
 
   useEffect(() => {

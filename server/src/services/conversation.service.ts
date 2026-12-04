@@ -7,6 +7,8 @@ import {
 import { MessageModel } from '../models/Message.model';
 import { UserModel } from '../models/User.model';
 import { AppError } from '../utils/AppError';
+import { recordContactLinkVisit } from './contactLink.service';
+import { getSocketServer } from '../sockets/io.registry';
 
 const PARTICIPANT_FIELDS = 'name username profilePicture bio isOnline lastSeen';
 
@@ -106,7 +108,16 @@ export const createOrGetContactConversation = async (
     throw new AppError('Contact user not found.', 404);
   }
 
-  return createOrGetConversation(visitorUserId, targetUser._id.toString());
+  const linkOwnerId = targetUser._id.toString();
+  await recordContactLinkVisit(visitorUserId, linkOwnerId);
+
+  const conversation = await createOrGetConversation(visitorUserId, linkOwnerId);
+
+  getSocketServer()?.to(`user:${linkOwnerId}`).emit('conversations_changed', {
+    fromUserId: visitorUserId,
+  });
+
+  return conversation;
 };
 
 export const getUserConversations = async (

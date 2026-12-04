@@ -1,6 +1,12 @@
+import mongoose from 'mongoose';
 import { IUser, UserModel } from '../models/User.model';
 import { AppError } from '../utils/AppError';
 import { UpdateProfileInput } from '../validators/user.validator';
+import {
+  getContactLinkDirectoryUserIds,
+  getDirectoryManagerForVisitor,
+  isVisitorDirectoryManaged,
+} from './contactLink.service';
 
 export interface PublicUserProfile {
   _id: string;
@@ -18,15 +24,37 @@ export const listUsers = async (
   currentUserId: string,
   searchQuery?: string,
 ): Promise<IUser[]> => {
+  const selfObjectId = new mongoose.Types.ObjectId(currentUserId);
+  const viewer = await UserModel.findById(currentUserId).select('isDiscoverable');
+  const viewerIsPrivate = viewer?.isDiscoverable === false;
+
+  const contactLinkIds = await getContactLinkDirectoryUserIds(currentUserId);
+  const linkedObjectIds = contactLinkIds.map((id) => new mongoose.Types.ObjectId(id));
+
+  let visibilityOr: Record<string, unknown>[];
+  if (viewerIsPrivate) {
+    if (linkedObjectIds.length === 0) {
+      return [];
+    }
+    visibilityOr = [{ _id: { $in: linkedObjectIds } }];
+  } else {
+    visibilityOr = [{ isDiscoverable: { $ne: false } }];
+    if (linkedObjectIds.length > 0) {
+      visibilityOr.push({ _id: { $in: linkedObjectIds } });
+    }
+  }
+
   const filter: Record<string, unknown> = {
-    _id: { $ne: currentUserId },
-    isDiscoverable: { $ne: false },
+    _id: { $ne: selfObjectId },
+    $and: [{ $or: visibilityOr }],
   };
 
   if (searchQuery && searchQuery.trim().length > 0) {
     const escaped = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escaped, 'i');
-    filter.$or = [{ name: regex }, { username: regex }];
+    (filter.$and as Record<string, unknown>[]).push({
+      $or: [{ name: regex }, { username: regex }],
+    });
   }
 
   return UserModel.find(filter)
@@ -56,10 +84,26 @@ export const getPublicUserByUsername = async (
   };
 };
 
+export const toClientUser = async (user: IUser): Promise<Record<string, unknown>> => {
+  const payload = user.toJSON() as Record<string, unknown>;
+  if (await isVisitorDirectoryManaged(user._id.toString())) {
+    payload.directoryManagedByLinkOwner =
+      await getDirectoryManagerForVisitor(user._id.toString());
+  }
+  return payload;
+};
+
 export const updateProfile = async (
   userId: string,
   input: UpdateProfileInput,
 ): Promise<IUser> => {
+  if (input.isDiscoverable !== undefined && (await isVisitorDirectoryManaged(userId))) {
+    throw new AppError(
+      'Global directory visibility for your account is controlled by the person who invited you via their contact link.',
+      403,
+    );
+  }
+
   if (input.username) {
     const existing = await UserModel.findOne({
       username: input.username.toLowerCase(),

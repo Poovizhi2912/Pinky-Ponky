@@ -1,6 +1,7 @@
 import type { Socket } from 'socket.io-client';
 import type { Message } from './types/chat.types';
 import { getSocket } from '../../services/socketManager';
+import { getMeRequest } from '../auth/services/auth.service';
 import { useAuthStore } from '../../stores/authStore';
 import { loadActiveConversationMessages, useChatStore } from '../../stores/chatStore';
 import { notifyNewMessage } from '../../utils/desktopNotifications';
@@ -70,6 +71,19 @@ export const bindChatSocket = (socket: Socket) => {
     senderId: string;
   }) => {
     useChatStore.getState().upsertConversationFromEvent(payload);
+  };
+
+  const handleConversationsChanged = () => {
+    const store = useChatStore.getState();
+    void store.loadConversations();
+    void store.loadDirectoryUsers();
+  };
+
+  const handleDirectoryChanged = () => {
+    void useChatStore.getState().loadDirectoryUsers();
+    void getMeRequest()
+      .then((freshUser) => useAuthStore.getState().setUser(freshUser))
+      .catch(() => undefined);
   };
 
   const handleTypingStart = ({
@@ -152,6 +166,8 @@ export const bindChatSocket = (socket: Socket) => {
 
   socket.on('receive_message', handleReceiveMessage);
   socket.on('conversation_updated', handleConversationUpdated);
+  socket.on('conversations_changed', handleConversationsChanged);
+  socket.on('directory_changed', handleDirectoryChanged);
   socket.on('typing_start', handleTypingStart);
   socket.on('typing_stop', handleTypingStop);
   socket.on('user_status_changed', handleUserStatusChanged);
@@ -162,6 +178,8 @@ export const bindChatSocket = (socket: Socket) => {
   return () => {
     socket.off('receive_message', handleReceiveMessage);
     socket.off('conversation_updated', handleConversationUpdated);
+    socket.off('conversations_changed', handleConversationsChanged);
+    socket.off('directory_changed', handleDirectoryChanged);
     socket.off('typing_start', handleTypingStart);
     socket.off('typing_stop', handleTypingStop);
     socket.off('user_status_changed', handleUserStatusChanged);

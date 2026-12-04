@@ -223,6 +223,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const exists = state.conversations.some((c) => c._id === conversationId);
       if (!exists) {
         void loadConversations();
+        void get().loadDirectoryUsers();
         return state;
       }
       const updated = state.conversations.map((c) => {

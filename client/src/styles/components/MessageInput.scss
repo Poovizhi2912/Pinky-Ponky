@@ -133,4 +133,44 @@
 
     @include reduce-motion;
   }
+
+  @include respond-below('md') {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2;
+    padding: $space-2 $space-3;
+    padding-bottom: calc(#{$space-3} + env(safe-area-inset-bottom, 0px));
+
+    &__field {
+      order: 1;
+      flex: 1 1 0;
+      min-width: 0;
+      width: auto;
+      font-size: 16px;
+    }
+
+    &__send {
+      order: 2;
+      flex-shrink: 0;
+      padding: $space-2 $space-4;
+    }
+
+    &__tools {
+      order: 3;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    &__tool {
+      padding: $space-2;
+      min-width: 40px;
+    }
+  }
+}
+
+@include respond-below('md') {
+  .message-input-wrap .message-input__reply-preview {
+    padding-left: $space-3;
+    padding-right: $space-3;
+  }
 }
