@@ -73,6 +73,12 @@
     }
   }
 
+  &__details-loading {
+    padding: $space-4;
+    font-size: $font-size-sm;
+    color: var(--text-muted);
+  }
+
   @include respond-below('md') {
     height: 100dvh;
 

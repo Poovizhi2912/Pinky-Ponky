@@ -9,6 +9,7 @@ interface MessageBubbleProps {
   message: Message;
   isOwn: boolean;
   peerId?: string;
+  senderLabel?: string;
   onReply?: (message: Message, selectedSnippet?: string) => void;
   onForward?: (message: Message) => void;
   onDelete?: (message: Message, scope: 'me' | 'everyone') => void;
@@ -31,6 +32,7 @@ export const MessageBubble = ({
   message,
   isOwn,
   peerId,
+  senderLabel,
   onReply,
   onForward,
   onDelete,
@@ -65,6 +67,15 @@ export const MessageBubble = ({
     updateMenuPosition();
     setMenuOpen(true);
   }, [updateMenuPosition]);
+
+  const openMenuAtPointer = useCallback((clientX: number, clientY: number) => {
+    let left = clientX;
+    let top = clientY;
+    left = clamp(left, 8, window.innerWidth - MENU_WIDTH - 8);
+    top = clamp(top, 8, window.innerHeight - 8);
+    setMenuPos({ top, left });
+    setMenuOpen(true);
+  }, []);
 
   useLayoutEffect(() => {
     if (!menuOpen) return;
@@ -176,6 +187,10 @@ export const MessageBubble = ({
         className="message-bubble__menu"
         role="menu"
         style={{ top: menuPos.top, left: menuPos.left }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
       >
         {onReply && (
           <button type="button" role="menuitem" onClick={handleReply}>
@@ -191,7 +206,7 @@ export const MessageBubble = ({
               setMenuOpen(false);
             }}
           >
-            Forward
+            Share / Forward
           </button>
         )}
         {onDelete && (
@@ -227,13 +242,17 @@ export const MessageBubble = ({
       className={`message-row ${isOwn ? 'message-row--own' : 'message-row--peer'}`}
       id={`message-${message._id}`}
     >
+      {!isOwn && senderLabel ? (
+        <span className="message-bubble__sender">{senderLabel}</span>
+      ) : null}
       <div
         ref={bubbleRef}
         className={`message-bubble ${isOwn ? 'message-bubble--own' : 'message-bubble--peer'}`}
         onContextMenu={(e) => {
           if (!hasMenu) return;
           e.preventDefault();
-          openMenu();
+          e.stopPropagation();
+          openMenuAtPointer(e.clientX, e.clientY);
         }}
       >
         {message.replyTo && !message.deletedForEveryone && (

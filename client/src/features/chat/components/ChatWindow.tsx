@@ -6,12 +6,19 @@ import { MessageBubble } from './MessageBubble';
 import { ForwardMessageModal } from './ForwardMessageModal';
 import { MessageInput, type OutgoingMessage } from './MessageInput';
 import { TypingIndicator } from './TypingIndicator';
-import type { Conversation, Message, ReplyDraft, User } from '../types/chat.types';
+import type { ContactGroup, Conversation, Message, ReplyDraft } from '../types/chat.types';
+import {
+  getConversationTitle,
+  getDirectPeer,
+  getParticipantById,
+  isGroupConversation,
+} from '../utils/conversationDisplay';
 import '../../../styles/components/ChatWindow.scss';
 
 interface ChatWindowProps {
   conversation: Conversation | null;
   conversations?: Conversation[];
+  contactGroups?: ContactGroup[];
   messages: Message[];
   currentUserId: string;
   isLoadingMessages?: boolean;
@@ -23,6 +30,7 @@ interface ChatWindowProps {
   onTyping?: (isTyping: boolean) => void;
   onDeleteMessage?: (message: Message, scope: 'me' | 'everyone') => void;
   onForwardMessage?: (message: Message, targetConversationId: string) => Promise<void>;
+  onForwardMessageToGroup?: (message: Message, groupId: string) => Promise<void>;
   onComposerError?: (message: string) => void;
   onBackMobile?: () => void;
   onToggleDetails?: () => void;
@@ -31,6 +39,7 @@ interface ChatWindowProps {
 export const ChatWindow = ({
   conversation,
   conversations = [],
+  contactGroups = [],
   messages,
   currentUserId,
   isLoadingMessages = false,
@@ -42,6 +51,7 @@ export const ChatWindow = ({
   onTyping,
   onDeleteMessage,
   onForwardMessage,
+  onForwardMessageToGroup,
   onComposerError,
   onBackMobile,
   onToggleDetails,
@@ -104,12 +114,13 @@ export const ChatWindow = ({
     );
   }
 
-  const peer: User | undefined =
-    conversation.participants.find((p) => p._id !== currentUserId) ??
-    conversation.participants[0];
+  const isGroup = isGroupConversation(conversation);
+  const peer = getDirectPeer(conversation, currentUserId);
+  const title = getConversationTitle(conversation, currentUserId);
+  const onlineCount = conversation.participants.filter((p) => p.isOnline).length;
 
   return (
-    <section className="chat-window">
+    <section className={`chat-window${isGroup ? ' chat-window--group' : ''}`}>
       <header className="chat-window__header">
         <div className="chat-window__header-left">
           {onBackMobile && (
@@ -122,22 +133,37 @@ export const ChatWindow = ({
               ←
             </button>
           )}
-          {peer && (
+          {isGroup ? (
             <>
-              <Avatar
-                name={peer.name}
-                src={peer.profilePicture}
-                size="sm"
-                isOnline={peer.isOnline}
-                showStatus
-              />
+              <span className="chat-window__group-avatar" aria-hidden>
+                {title.charAt(0).toUpperCase()}
+              </span>
               <div className="chat-window__peer-info">
-                <h2 className="chat-window__peer-name">{peer.name}</h2>
+                <h2 className="chat-window__peer-name">{title}</h2>
                 <span className="chat-window__peer-status">
-                  {peer.isOnline ? 'Online' : `Last seen ${formatLastSeen(peer.lastSeen)}`}
+                  {conversation.participants.length} members
+                  {onlineCount > 0 ? ` · ${onlineCount} online` : ''}
                 </span>
               </div>
             </>
+          ) : (
+            peer && (
+              <>
+                <Avatar
+                  name={peer.name}
+                  src={peer.profilePicture}
+                  size="sm"
+                  isOnline={peer.isOnline}
+                  showStatus
+                />
+                <div className="chat-window__peer-info">
+                  <h2 className="chat-window__peer-name">{peer.name}</h2>
+                  <span className="chat-window__peer-status">
+                    {peer.isOnline ? 'Online' : `Last seen ${formatLastSeen(peer.lastSeen)}`}
+                  </span>
+                </div>
+              </>
+            )
           )}
         </div>
 
@@ -146,7 +172,7 @@ export const ChatWindow = ({
             type="button"
             className="chat-window__details-btn"
             onClick={onToggleDetails}
-            aria-label="Toggle conversation details"
+            aria-label={isGroup ? 'Group info' : 'Contact info'}
           >
             Info
           </button>
@@ -181,7 +207,12 @@ export const ChatWindow = ({
                 key={msg._id}
                 message={msg}
                 isOwn={msg.senderId === currentUserId}
-                peerId={peer?._id}
+                peerId={isGroup ? undefined : peer?._id}
+                senderLabel={
+                  isGroup && msg.senderId !== currentUserId
+                    ? getParticipantById(conversation, msg.senderId)?.name
+                    : undefined
+                }
                 onReply={handleReply}
                 onForward={onForwardMessage ? (msg) => setForwardMessage(msg) : undefined}
                 onDelete={onDeleteMessage}
@@ -191,7 +222,8 @@ export const ChatWindow = ({
           </>
         )}
 
-        {isPeerTyping && peer && <TypingIndicator peer={peer} />}
+        {isPeerTyping && !isGroup && peer && <TypingIndicator peer={peer} />}
+        {isPeerTyping && isGroup && <TypingIndicator />}
         <div ref={messagesEndRef} />
       </div>
 
@@ -207,6 +239,7 @@ export const ChatWindow = ({
         <ForwardMessageModal
           message={forwardMessage}
           conversations={conversations}
+          contactGroups={contactGroups}
           currentConversationId={conversation._id}
           currentUserId={currentUserId}
           isSubmitting={isForwarding}
@@ -222,6 +255,21 @@ export const ChatWindow = ({
               }
             })();
           }}
+          onSelectGroup={
+            onForwardMessageToGroup
+              ? (group) => {
+                  void (async () => {
+                    setIsForwarding(true);
+                    try {
+                      await onForwardMessageToGroup(forwardMessage, group._id);
+                      setForwardMessage(null);
+                    } finally {
+                      setIsForwarding(false);
+                    }
+                  })();
+                }
+              : undefined
+          }
         />
       )}
     </section>

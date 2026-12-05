@@ -65,6 +65,23 @@
     gap: $space-2;
   }
 
+  &__group-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: $radius-full;
+    flex-shrink: 0;
+    background-color: color-mix(in srgb, var(--accent-primary) 25%, var(--bg-surface-alt));
+    color: var(--accent-primary);
+    font-weight: 700;
+    font-size: $font-size-md;
+    @include flex-center;
+  }
+
+  &__group-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
   &__badge {
     min-width: 20px;
     height: 20px;

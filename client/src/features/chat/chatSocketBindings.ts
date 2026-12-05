@@ -77,6 +77,7 @@ export const bindChatSocket = (socket: Socket) => {
     const store = useChatStore.getState();
     void store.loadConversations();
     void store.loadDirectoryUsers();
+    void store.loadContactGroups();
   };
 
   const handleDirectoryChanged = () => {
@@ -84,6 +85,10 @@ export const bindChatSocket = (socket: Socket) => {
     void getMeRequest()
       .then((freshUser) => useAuthStore.getState().setUser(freshUser))
       .catch(() => undefined);
+  };
+
+  const handleGroupsChanged = () => {
+    void useChatStore.getState().loadContactGroups();
   };
 
   const handleTypingStart = ({
@@ -168,6 +173,7 @@ export const bindChatSocket = (socket: Socket) => {
   socket.on('conversation_updated', handleConversationUpdated);
   socket.on('conversations_changed', handleConversationsChanged);
   socket.on('directory_changed', handleDirectoryChanged);
+  socket.on('groups_changed', handleGroupsChanged);
   socket.on('typing_start', handleTypingStart);
   socket.on('typing_stop', handleTypingStop);
   socket.on('user_status_changed', handleUserStatusChanged);
@@ -180,6 +186,7 @@ export const bindChatSocket = (socket: Socket) => {
     socket.off('conversation_updated', handleConversationUpdated);
     socket.off('conversations_changed', handleConversationsChanged);
     socket.off('directory_changed', handleDirectoryChanged);
+    socket.off('groups_changed', handleGroupsChanged);
     socket.off('typing_start', handleTypingStart);
     socket.off('typing_stop', handleTypingStop);
     socket.off('user_status_changed', handleUserStatusChanged);

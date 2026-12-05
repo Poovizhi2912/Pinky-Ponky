@@ -31,11 +31,25 @@ export interface Message {
   updatedAt: string;
 }
 
+export type ConversationType = 'direct' | 'group';
+
 export interface Conversation {
   _id: string;
+  type?: ConversationType;
+  name?: string;
+  groupId?: string;
   participants: User[];
   lastMessage?: Message;
   unreadCount: number;
+  updatedAt: string;
+}
+
+export interface ContactGroup {
+  _id: string;
+  name: string;
+  createdBy: string;
+  conversationId?: string;
+  members: User[];
   updatedAt: string;
 }
 

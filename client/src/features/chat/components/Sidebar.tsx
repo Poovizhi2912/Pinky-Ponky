@@ -6,16 +6,24 @@ import { Avatar } from '../../../components/Avatar';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { ConversationList } from './ConversationList';
 import { ConversationItem } from './ConversationItem';
+import { CreateGroupModal } from './CreateGroupModal';
+import {
+  SidebarPersonContextMenu,
+  type SidebarPersonContextMenuState,
+} from './SidebarPersonContextMenu';
 import { UserSearch } from './UserSearch';
 import {
   getHiddenUserIds,
   getPinnedUserIds,
   getSidebarPeopleFilter,
+  hideUserFromSidebar,
   pinUser,
   setSidebarPeopleFilter,
   unpinUser,
   type SidebarPeopleFilter,
 } from '../../../utils/sidebarPreferences';
+import { useChatStore } from '../../../stores/chatStore';
+import { isGroupConversation } from '../utils/conversationDisplay';
 import '../../../styles/components/Sidebar.scss';
 import { DarkThemeIcon, LightThemeIcon, PinIcon, SettingsIcon } from '../../../assets/ExportIcons';
 
@@ -67,6 +75,9 @@ export const Sidebar = ({
   const [peopleFilter, setPeopleFilter] = useState<SidebarPeopleFilter>(() =>
     getSidebarPeopleFilter(),
   );
+  const [personContextMenu, setPersonContextMenu] =
+    useState<SidebarPersonContextMenuState | null>(null);
+  const [createGroupForPersonId, setCreateGroupForPersonId] = useState<string | null>(null);
 
   const pinnedIds = useMemo(() => {
     void prefsVersion;
@@ -77,6 +88,24 @@ export const Sidebar = ({
     void prefsVersion;
     return new Set(getHiddenUserIds());
   }, [prefsVersion]);
+
+  const contactGroups = useChatStore((s) => s.contactGroups);
+  const isLoadingGroups = useChatStore((s) => s.isLoadingGroups);
+  const createContactGroup = useChatStore((s) => s.createContactGroup);
+  const addMemberToContactGroup = useChatStore((s) => s.addMemberToContactGroup);
+  const loadConversations = useChatStore((s) => s.loadConversations);
+
+  const usersById = useMemo(() => {
+    const map = new Map<string, User>();
+    for (const person of directoryUsers) map.set(person._id, person);
+    for (const person of searchResults) map.set(person._id, person);
+    for (const conv of conversations) {
+      for (const participant of conv.participants) {
+        if (!map.has(participant._id)) map.set(participant._id, participant);
+      }
+    }
+    return map;
+  }, [conversations, directoryUsers, searchResults]);
 
   const refreshPrefs = useCallback(() => {
     bumpPrefs((v) => v + 1);
@@ -100,6 +129,7 @@ export const Sidebar = ({
     );
 
     sortedConvs.forEach((conv, index) => {
+      if (isGroupConversation(conv)) return;
       const peer = conv.participants.find((p) => p._id !== currentUser._id);
       if (peer && !recencyOrder.has(peer._id)) {
         recencyOrder.set(peer._id, index);
@@ -109,6 +139,7 @@ export const Sidebar = ({
     const peers: User[] = [];
     const seen = new Set<string>();
     for (const conv of sortedConvs) {
+      if (isGroupConversation(conv)) continue;
       const peer = conv.participants.find((p) => p._id !== currentUser._id);
       if (!peer || seen.has(peer._id)) continue;
       seen.add(peer._id);
@@ -131,6 +162,7 @@ export const Sidebar = ({
   const conversationByPeerId = useMemo(() => {
     const map = new Map<string, Conversation>();
     for (const conv of conversations) {
+      if (isGroupConversation(conv)) continue;
       const peer = conv.participants.find((p) => p._id !== currentUser._id);
       if (peer) map.set(peer._id, conv);
     }
@@ -174,6 +206,7 @@ export const Sidebar = ({
   const recentConversations = useMemo(() => {
     const pinIndex = new Map(pinnedIds.map((id, i) => [id, i]));
     const sorted = [...conversations].filter((conv) => {
+      if (isGroupConversation(conv)) return false;
       const peer = conv.participants.find((p) => p._id !== currentUser._id);
       return Boolean(peer);
     });
@@ -189,12 +222,13 @@ export const Sidebar = ({
   }, [conversations, currentUser._id, pinnedIds]);
 
   const conversationsForList = useMemo(() => {
-    if (peopleFilter === 'recent') return [];
+    if (peopleFilter === 'recent' || peopleFilter === 'groups') return [];
 
     const pinned = new Set(pinnedIds);
     const seenPeerIds = new Set<string>();
 
     return conversations.filter((conv) => {
+      if (isGroupConversation(conv)) return true;
       const peer = conv.participants.find((p) => p._id !== currentUser._id);
       if (!peer) return false;
       if (pinned.has(peer._id)) return false;
@@ -204,14 +238,73 @@ export const Sidebar = ({
     });
   }, [conversations, currentUser._id, peopleFilter, pinnedIds]);
 
+  const peopleForGroupPicker = useMemo(() => {
+    const map = new Map<string, User>();
+    for (const person of directoryUsers) map.set(String(person._id), person);
+    for (const conv of conversations) {
+      for (const person of conv.participants) {
+        if (person._id !== currentUser._id) map.set(String(person._id), person);
+      }
+    }
+    for (const person of searchResults) {
+      if (person._id !== currentUser._id) map.set(String(person._id), person);
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [conversations, currentUser._id, directoryUsers, searchResults]);
+
+  const groupConversations = useMemo(() => {
+    const byId = new Map(conversations.map((c) => [c._id, c]));
+    const fromConvList = conversations.filter(isGroupConversation);
+    const fromGroups = contactGroups
+      .map((g) => (g.conversationId ? byId.get(g.conversationId) : undefined))
+      .filter((c): c is Conversation => Boolean(c));
+    const seen = new Set<string>();
+    return [...fromGroups, ...fromConvList].filter((c) => {
+      if (seen.has(c._id)) return false;
+      seen.add(c._id);
+      return true;
+    });
+  }, [contactGroups, conversations]);
+
   const showConversationList = hasSearch || peopleFilter === 'all';
 
   const showRecentAsConversations = peopleFilter === 'recent' && !hasSearch;
+  const showGroupsView = peopleFilter === 'groups' && !hasSearch;
 
   const handlePeopleFilterChange = (filter: SidebarPeopleFilter) => {
     setPeopleFilter(filter);
     setSidebarPeopleFilter(filter);
   };
+
+  const openPersonContextMenu = useCallback((event: React.MouseEvent, person: User) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setPersonContextMenu({
+      personId: person._id,
+      x: event.clientX,
+      y: event.clientY,
+    });
+  }, []);
+
+  const contextMenuPerson = useMemo(() => {
+    if (!personContextMenu) return undefined;
+    const { personId } = personContextMenu;
+    const fromLists =
+      peopleToShow.find((p) => p._id === personId) ??
+      recentVisible.find((p) => p._id === personId);
+    if (fromLists) return fromLists;
+    for (const conv of conversations) {
+      const peer = conv.participants.find((p) => p._id === personId);
+      if (peer) return peer;
+    }
+    return usersById.get(personId);
+  }, [
+    conversations,
+    peopleToShow,
+    personContextMenu,
+    recentVisible,
+    usersById,
+  ]);
 
   const renderPersonActions = (person: User) => {
     const isPinned = pinnedIds.includes(person._id);
@@ -222,11 +315,13 @@ export const Sidebar = ({
           className={`sidebar__person-icon-btn${isPinned ? ' sidebar__person-icon-btn--active' : ''}`}
           title={isPinned ? 'Unpin' : 'Pin to sidebar'}
           aria-label={isPinned ? 'Unpin user' : 'Pin user'}
-          onClick={() => {
+          onClick={(e) => {
+            e.stopPropagation();
             if (isPinned) unpinUser(person._id);
             else pinUser(person._id);
             refreshPrefs();
           }}
+          onContextMenu={(e) => e.stopPropagation()}
         >
           <PinIcon />
         </button>
@@ -288,6 +383,16 @@ export const Sidebar = ({
             >
               Recent
             </button>
+            <button
+              type="button"
+              className={`sidebar__people-filter-btn${peopleFilter === 'groups' ? ' sidebar__people-filter-btn--active' : ''
+                }`}
+              onClick={() => handlePeopleFilterChange('groups')}
+              aria-pressed={peopleFilter === 'groups'}
+              title="Show contact groups"
+            >
+              Groups
+            </button>
           </div>
         )}
       </div>
@@ -296,25 +401,51 @@ export const Sidebar = ({
       {onStartChat && (
         <div
           className={`sidebar__people sidebar__people--directory${
-            showRecentAsConversations ? ' sidebar__people--recent' : ''
+            showRecentAsConversations || showGroupsView ? ' sidebar__people--recent' : ''
           }`}
         >
           <div className="sidebar__section-title">
-            {hasSearch ? 'Search results' : peopleFilter === 'recent' ? 'Recent' : 'People'}
+            {hasSearch
+              ? 'Search results'
+              : peopleFilter === 'recent'
+                ? 'Recent'
+                : peopleFilter === 'groups'
+                  ? 'Groups'
+                  : 'People'}
           </div>
           {peopleLoading ? (
             <div className="sidebar__people-state">
               <LoadingSpinner size="sm" label={hasSearch ? 'Searching users...' : 'Loading people...'} />
             </div>
+          ) : showGroupsView && isLoadingGroups ? (
+            <div className="sidebar__people-state">
+              <LoadingSpinner size="sm" label="Loading groups..." />
+            </div>
+          ) : showGroupsView && groupConversations.length === 0 ? (
+            <div className="sidebar__people-state">
+              No groups yet — right-click a person and choose Add to group
+            </div>
           ) : showRecentAsConversations && recentConversations.length === 0 ? (
             <div className="sidebar__people-state">
               No recent chats yet — switch to All or start a conversation
             </div>
-          ) : !showRecentAsConversations && peopleToShow.length === 0 ? (
+          ) : !showRecentAsConversations && !showGroupsView && peopleToShow.length === 0 ? (
             <div className="sidebar__people-state">
               {hasSearch
                 ? 'No matching users found'
                 : 'No users to show — try search or refresh later'}
+            </div>
+          ) : showGroupsView ? (
+            <div className="sidebar__people-list sidebar__people-list--chats">
+              {groupConversations.map((conv) => (
+                <ConversationItem
+                  key={conv._id}
+                  conversation={conv}
+                  currentUserId={currentUser._id}
+                  isActive={conv._id === activeConversationId}
+                  onSelect={onSelectConversation}
+                />
+              ))}
             </div>
           ) : showRecentAsConversations ? (
             <div className="sidebar__people-list sidebar__people-list--chats">
@@ -325,6 +456,7 @@ export const Sidebar = ({
                   currentUserId={currentUser._id}
                   isActive={conv._id === activeConversationId}
                   onSelect={onSelectConversation}
+                  onPeerContextMenu={openPersonContextMenu}
                 />
               ))}
             </div>
@@ -345,6 +477,7 @@ export const Sidebar = ({
                         currentUserId={currentUser._id}
                         isActive={pinnedConv._id === activeConversationId}
                         onSelect={onSelectConversation}
+                        onPeerContextMenu={openPersonContextMenu}
                       />
                       {renderPersonActions(person)}
                     </div>
@@ -355,6 +488,7 @@ export const Sidebar = ({
                     key={person._id}
                     className="sidebar__person-item"
                     onClick={() => onStartChat(person)}
+                    onContextMenu={(e) => openPersonContextMenu(e, person)}
                   >
                     <Avatar
                       name={person.name}
@@ -394,6 +528,52 @@ export const Sidebar = ({
         />
       )}
       </div>
+
+      {contextMenuPerson && personContextMenu && (
+        <SidebarPersonContextMenu
+          state={personContextMenu}
+          groups={contactGroups}
+          isPinned={pinnedIds.includes(contextMenuPerson._id)}
+          canHideFromPeople={!hasSearch && peopleFilter === 'all'}
+          onClose={() => setPersonContextMenu(null)}
+          onTogglePin={() => {
+            if (pinnedIds.includes(contextMenuPerson._id)) unpinUser(contextMenuPerson._id);
+            else pinUser(contextMenuPerson._id);
+            refreshPrefs();
+          }}
+          onHideFromPeople={() => {
+            hideUserFromSidebar(contextMenuPerson._id);
+            refreshPrefs();
+          }}
+          onAddToGroup={(groupId) => {
+            void addMemberToContactGroup(groupId, contextMenuPerson._id);
+            handlePeopleFilterChange('groups');
+          }}
+          onRequestCreateGroup={() => setCreateGroupForPersonId(contextMenuPerson._id)}
+        />
+      )}
+
+      <CreateGroupModal
+        open={createGroupForPersonId !== null}
+        currentUserId={currentUser._id}
+        people={peopleForGroupPicker}
+        initialMemberIds={createGroupForPersonId ? [createGroupForPersonId] : []}
+        onClose={() => setCreateGroupForPersonId(null)}
+        onCreate={(name, memberIds) => {
+          void (async () => {
+            const group = await createContactGroup(name, memberIds);
+            handlePeopleFilterChange('groups');
+            setCreateGroupForPersonId(null);
+            await loadConversations();
+            if (group?.conversationId) {
+              const conv = useChatStore
+                .getState()
+                .conversations.find((c) => c._id === group.conversationId);
+              if (conv) onSelectConversation(conv);
+            }
+          })();
+        }}
+      />
 
       <footer className="sidebar__footer">
         <Link to="/profile" className="sidebar__user-link">

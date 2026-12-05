@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../stores/toastStore';
 import { ProfileCard } from '../../users/components/ProfileCard';
 import { ChatWindow } from '../components/ChatWindow';
+import { GroupInfoPanel } from '../components/GroupInfoPanel';
+import { isGroupConversation, resolveContactGroup } from '../utils/conversationDisplay';
+import type { User } from '../types/chat.types';
 import { Sidebar } from '../components/Sidebar';
 import type { Conversation } from '../types/chat.types';
 import {
@@ -22,6 +25,7 @@ export const ChatDashboardPage = () => {
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showDetails, setShowDetails] = useState(false);
+  const [isAddingGroupMembers, setIsAddingGroupMembers] = useState(false);
 
   const conversations = useChatStore((s) => s.conversations);
   const isLoadingConversations = useChatStore((s) => s.isLoadingConversations);
@@ -36,6 +40,7 @@ export const ChatDashboardPage = () => {
   const typingConvIds = useChatStore((s) => s.typingConvIds);
   const loadConversations = useChatStore((s) => s.loadConversations);
   const loadDirectoryUsers = useChatStore((s) => s.loadDirectoryUsers);
+  const loadContactGroups = useChatStore((s) => s.loadContactGroups);
   const directoryUsers = useChatStore((s) => s.directoryUsers);
   const isLoadingDirectory = useChatStore((s) => s.isLoadingDirectory);
   const setActiveConversationId = useChatStore((s) => s.setActiveConversationId);
@@ -45,10 +50,16 @@ export const ChatDashboardPage = () => {
   const handleSendMessage = useChatStore((s) => s.handleSendMessage);
   const handleDeleteMessage = useChatStore((s) => s.handleDeleteMessage);
   const forwardMessage = useChatStore((s) => s.forwardMessage);
+  const forwardMessageToGroup = useChatStore((s) => s.forwardMessageToGroup);
+  const contactGroups = useChatStore((s) => s.contactGroups);
+  const addMembersToContactGroup = useChatStore((s) => s.addMembersToContactGroup);
 
   useEffect(() => {
-    void loadConversations().then(() => void loadDirectoryUsers());
-  }, [loadConversations, loadDirectoryUsers]);
+    void loadConversations().then(() => {
+      void loadDirectoryUsers();
+      void loadContactGroups();
+    });
+  }, [loadConversations, loadDirectoryUsers, loadContactGroups]);
 
   useEffect(() => {
     const targetConvId = searchParams.get('conversation');
@@ -76,6 +87,10 @@ export const ChatDashboardPage = () => {
   }, [activeConversationId, socket]);
 
   useEffect(() => {
+    setShowDetails(false);
+  }, [activeConversationId]);
+
+  useEffect(() => {
     if (!socket || !user) return undefined;
     return bindChatSocket(socket);
   }, [socket, user]);
@@ -100,10 +115,35 @@ export const ChatDashboardPage = () => {
   if (!user) return null;
 
   const activeMessages = activeConversationId ? (messagesByConv[activeConversationId] ?? []) : [];
-  const activePeer = activeConversation
-    ? (activeConversation.participants.find((p) => p._id !== user._id) ??
-      activeConversation.participants[0])
-    : null;
+  const activeGroup = useMemo(() => {
+    if (!activeConversation || !isGroupConversation(activeConversation)) return null;
+    return resolveContactGroup(activeConversation, contactGroups);
+  }, [activeConversation, contactGroups]);
+
+  const peopleForGroupAdd = useMemo(() => {
+    const map = new Map<string, User>();
+    for (const person of directoryUsers) map.set(String(person._id), person);
+    for (const conv of conversations) {
+      for (const person of conv.participants) {
+        if (person._id !== user._id) map.set(String(person._id), person);
+      }
+    }
+    for (const person of searchResults) {
+      if (person._id !== user._id) map.set(String(person._id), person);
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [conversations, directoryUsers, searchResults, user._id]);
+
+  useEffect(() => {
+    if (!showDetails || !activeConversation || !isGroupConversation(activeConversation)) return;
+    void loadContactGroups();
+  }, [showDetails, activeConversation, loadContactGroups]);
+
+  const activePeer =
+    activeConversation && !isGroupConversation(activeConversation)
+      ? (activeConversation.participants.find((p) => p._id !== user._id) ??
+        activeConversation.participants[0])
+      : null;
 
   return (
     <div
@@ -133,6 +173,7 @@ export const ChatDashboardPage = () => {
         <ChatWindow
           conversation={activeConversation}
           conversations={conversations}
+          contactGroups={contactGroups}
           messages={activeMessages}
           currentUserId={user._id}
           isLoadingMessages={isLoadingMessages}
@@ -148,13 +189,57 @@ export const ChatDashboardPage = () => {
           onTyping={handleComposerTyping}
           onDeleteMessage={(message, scope) => void handleDeleteMessage(message, scope)}
           onForwardMessage={forwardMessage}
+          onForwardMessageToGroup={forwardMessageToGroup}
           onComposerError={(msg) => showToast(msg, 'error')}
           onBackMobile={() => setActiveConversationId(null)}
           onToggleDetails={() => setShowDetails((prev) => !prev)}
         />
       </div>
 
-      {showDetails && activePeer && (
+      {showDetails && activeConversation && isGroupConversation(activeConversation) && !activeGroup && (
+        <aside className="chat-dashboard__details">
+          <div className="chat-dashboard__details-header">
+            <h3>Group info</h3>
+            <button type="button" onClick={() => setShowDetails(false)} aria-label="Close">
+              ×
+            </button>
+          </div>
+          <p className="chat-dashboard__details-loading">Loading group details…</p>
+        </aside>
+      )}
+
+      {showDetails && activeGroup && (
+        <aside className="chat-dashboard__details">
+          <div className="chat-dashboard__details-header">
+            <h3>Group info</h3>
+            <button
+              type="button"
+              onClick={() => setShowDetails(false)}
+              aria-label="Close group info"
+            >
+              ×
+            </button>
+          </div>
+          <GroupInfoPanel
+            group={activeGroup}
+            currentUserId={user._id}
+            directoryUsers={peopleForGroupAdd}
+            isAddingMembers={isAddingGroupMembers}
+            onAddMembers={(userIds) => {
+              void (async () => {
+                setIsAddingGroupMembers(true);
+                try {
+                  await addMembersToContactGroup(activeGroup._id, userIds);
+                } finally {
+                  setIsAddingGroupMembers(false);
+                }
+              })();
+            }}
+          />
+        </aside>
+      )}
+
+      {showDetails && activePeer && !activeGroup && (
         <aside className="chat-dashboard__details">
           <div className="chat-dashboard__details-header">
             <h3>Contact Info</h3>

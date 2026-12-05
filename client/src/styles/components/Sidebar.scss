@@ -157,6 +157,63 @@
     }
   }
 
+  &__groups {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+  }
+
+  &__group {
+    border: 1px solid var(--border-subtle);
+    border-radius: $radius-md;
+    overflow: hidden;
+    background-color: var(--bg-surface-alt);
+  }
+
+  &__group-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding: $space-2 $space-3;
+    text-align: left;
+    color: var(--text-primary);
+
+    &:hover {
+      background-color: var(--bg-hover);
+    }
+  }
+
+  &__group-chevron {
+    font-size: $font-size-xs;
+    color: var(--text-muted);
+    width: 1em;
+  }
+
+  &__group-name {
+    flex: 1;
+    min-width: 0;
+    font-size: $font-size-sm;
+    font-weight: 600;
+    @include truncate;
+  }
+
+  &__group-count {
+    flex-shrink: 0;
+    font-size: $font-size-xs;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  &__group-members {
+    padding: 0 $space-2 $space-2;
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+    border-top: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface);
+  }
+
   &__person-row {
     display: flex;
     align-items: center;
@@ -283,6 +340,62 @@
   }
 
   &__user-sub {
+    font-size: $font-size-xs;
+    color: var(--text-muted);
+  }
+
+  &__context-menu {
+    position: fixed;
+    z-index: $z-toast - 5;
+    min-width: 200px;
+    padding: $space-1;
+    border-radius: $radius-md;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+
+    button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: $space-2 $space-3;
+      font-size: $font-size-sm;
+      border-radius: $radius-sm;
+      color: var(--text-primary);
+
+      &:hover:not(:disabled) {
+        background-color: var(--bg-surface-alt);
+      }
+
+      &:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+    }
+  }
+
+  &__context-menu-sep {
+    margin: $space-1 0;
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  &__context-menu-submenu-trigger {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+  }
+
+  &__context-submenu {
+    margin: 0 $space-1 $space-1;
+    padding: $space-1 0;
+    border-radius: $radius-sm;
+    background-color: var(--bg-surface-alt);
+  }
+
+  &__context-menu-hint {
+    padding: $space-2 $space-3;
     font-size: $font-size-xs;
     color: var(--text-muted);
   }

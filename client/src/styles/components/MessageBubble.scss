@@ -3,16 +3,17 @@
 
 .message-row {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   width: 100%;
+
+  &--own {
+    align-items: flex-end;
+  }
   animation: message-in-own 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
   @include reduce-motion;
 
-  &--own {
-    justify-content: flex-end;
-  }
-
   &--peer {
-    justify-content: flex-start;
     animation-name: message-in-peer;
   }
 
@@ -20,6 +21,14 @@
     animation: quote-flash 0.9s ease;
     @include reduce-motion;
   }
+}
+
+.message-bubble__sender {
+  margin-bottom: 2px;
+  margin-left: $space-1;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-primary);
 }
 
 .message-bubble {

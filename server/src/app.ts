@@ -10,6 +10,7 @@ import conversationRoutes from './routes/conversation.routes';
 import messageRoutes from './routes/message.routes';
 import userRoutes from './routes/user.routes';
 import uploadRoutes from './routes/upload.routes';
+import groupRoutes from './routes/group.routes';
 import { UPLOAD_DIR, ensureUploadDir } from './config/upload';
 
 export const createApp = (): Application => {
@@ -54,6 +55,7 @@ export const createApp = (): Application => {
   app.use('/api/users', userRoutes);
   app.use('/api/conversations', conversationRoutes);
   app.use('/api/messages', messageRoutes);
+  app.use('/api/groups', groupRoutes);
   app.use('/api/uploads', uploadRoutes);
   app.use('/api/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 

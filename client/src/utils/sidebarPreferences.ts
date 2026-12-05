@@ -2,7 +2,7 @@ const PINS_KEY = 'pinky-ponky-sidebar-pins';
 const HIDDEN_KEY = 'pinky-ponky-sidebar-hidden';
 const PEOPLE_FILTER_KEY = 'pinky-ponky-sidebar-people-filter';
 
-export type SidebarPeopleFilter = 'all' | 'recent';
+export type SidebarPeopleFilter = 'all' | 'recent' | 'groups';
 
 const readIds = (key: string): string[] => {
   try {
@@ -56,7 +56,8 @@ export const showUserInSidebar = (userId: string) => {
 export const getSidebarPeopleFilter = (): SidebarPeopleFilter => {
   try {
     const value = localStorage.getItem(PEOPLE_FILTER_KEY);
-    return value === 'recent' ? 'recent' : 'all';
+    if (value === 'recent' || value === 'groups') return value;
+    return 'all';
   } catch {
     return 'all';
   }

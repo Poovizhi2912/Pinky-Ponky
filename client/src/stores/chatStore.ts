@@ -10,7 +10,12 @@ import {
   markConversationReadRequest,
   sendMessageRequest,
 } from '../features/chat/services/message.service';
-import type { Conversation, Message, User } from '../features/chat/types/chat.types';
+import {
+  addGroupMemberRequest,
+  createGroupRequest,
+  getGroupsRequest,
+} from '../features/chat/services/group.service';
+import type { ContactGroup, Conversation, Message, User } from '../features/chat/types/chat.types';
 import { getUsersRequest } from '../features/users/services/user.service';
 import { getApiErrorMessage } from '../services/api';
 import { getSocket } from '../services/socketManager';
@@ -37,9 +42,15 @@ interface ChatState {
   isSearchingUsers: boolean;
   directoryUsers: User[];
   isLoadingDirectory: boolean;
+  contactGroups: ContactGroup[];
+  isLoadingGroups: boolean;
   typingConvIds: Record<string, boolean>;
   loadConversations: () => Promise<void>;
   loadDirectoryUsers: () => Promise<void>;
+  loadContactGroups: () => Promise<void>;
+  createContactGroup: (name: string, memberIds?: string[]) => Promise<ContactGroup | null>;
+  addMemberToContactGroup: (groupId: string, userId: string) => Promise<void>;
+  addMembersToContactGroup: (groupId: string, userIds: string[]) => Promise<void>;
   setActiveConversationId: (id: string | null) => void;
   setSearchQuery: (query: string) => void;
   setTypingForConversation: (conversationId: string, isTyping: boolean) => void;
@@ -55,6 +66,7 @@ interface ChatState {
   handleSendMessage: (payload: OutgoingMessage) => Promise<void>;
   handleDeleteMessage: (message: Message, scope: 'me' | 'everyone') => Promise<void>;
   forwardMessage: (message: Message, targetConversationId: string) => Promise<void>;
+  forwardMessageToGroup: (message: Message, groupId: string) => Promise<void>;
   upsertConversationFromEvent: (payload: {
     conversationId: string;
     lastMessage: Message;
@@ -81,6 +93,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   isSearchingUsers: false,
   directoryUsers: [],
   isLoadingDirectory: false,
+  contactGroups: [],
+  isLoadingGroups: false,
   typingConvIds: {},
 
   loadConversations: async () => {
@@ -103,6 +117,86 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set({ directoryUsers: [] });
     } finally {
       set({ isLoadingDirectory: false });
+    }
+  },
+
+  loadContactGroups: async () => {
+    set({ isLoadingGroups: true });
+    try {
+      const groups = await getGroupsRequest();
+      set({ contactGroups: groups });
+    } catch {
+      set({ contactGroups: [] });
+    } finally {
+      set({ isLoadingGroups: false });
+    }
+  },
+
+  createContactGroup: async (name, memberIds = []) => {
+    try {
+      const group = await createGroupRequest(name, memberIds);
+      set((state) => {
+        const exists = state.contactGroups.some((g) => g._id === group._id);
+        return {
+          contactGroups: exists
+            ? state.contactGroups.map((g) => (g._id === group._id ? group : g))
+            : [group, ...state.contactGroups],
+        };
+      });
+      void get().loadConversations();
+      return group;
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Failed to create group'), 'error');
+      return null;
+    }
+  },
+
+  addMemberToContactGroup: async (groupId, userId) => {
+    await get().addMembersToContactGroup(groupId, [userId]);
+  },
+
+  addMembersToContactGroup: async (groupId, userIds) => {
+    const unique = [...new Set(userIds.filter(Boolean))];
+    if (unique.length === 0) return;
+
+    let resolvedGroupId = groupId;
+    const inStore = get().contactGroups.find((g) => String(g._id) === String(groupId));
+    if (!inStore) {
+      await get().loadContactGroups();
+      const afterLoad = get().contactGroups.find((g) => String(g._id) === String(groupId));
+      if (!afterLoad) {
+        const byConversation = get().contactGroups.find(
+          (g) => g.conversationId != null && String(g.conversationId) === String(groupId),
+        );
+        if (byConversation) resolvedGroupId = byConversation._id;
+      }
+    }
+
+    let lastGroup = get().contactGroups.find((g) => String(g._id) === String(resolvedGroupId));
+    let added = 0;
+
+    try {
+      for (const userId of unique) {
+        lastGroup = await addGroupMemberRequest(resolvedGroupId, userId);
+        added += 1;
+      }
+      if (lastGroup) {
+        set((state) => ({
+          contactGroups: state.contactGroups.map((g) =>
+            String(g._id) === String(lastGroup!._id) ? lastGroup! : g,
+          ),
+        }));
+      }
+      await get().loadContactGroups();
+      await get().loadConversations();
+      showToast(
+        `Added ${added} member${added === 1 ? '' : 's'} to the group`,
+        'success',
+      );
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Failed to add members'), 'error');
+      void get().loadContactGroups();
+      void get().loadConversations();
     }
   },
 
@@ -428,6 +522,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
     } catch (err) {
       showToast(getApiErrorMessage(err, 'Failed to forward message'), 'error');
     }
+  },
+
+  forwardMessageToGroup: async (message, groupId) => {
+    const group = get().contactGroups.find((g) => g._id === groupId);
+    if (!group?.conversationId) {
+      showToast('Group chat is not ready yet — try again', 'error');
+      return;
+    }
+    await get().forwardMessage(message, group.conversationId);
   },
 
   handleDeleteMessage: async (message, scope) => {

@@ -3,6 +3,9 @@ import mongoose, { Document, Schema, Types } from 'mongoose';
 export interface IConversation extends Document {
   participants: Types.ObjectId[];
   participantKey: string;
+  type: 'direct' | 'group';
+  name?: string;
+  groupId?: Types.ObjectId;
   lastMessage?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -22,6 +25,20 @@ const conversationSchema = new Schema<IConversation>(
       required: true,
       unique: true,
     },
+    type: {
+      type: String,
+      enum: ['direct', 'group'],
+      default: 'direct',
+    },
+    name: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+    },
+    groupId: {
+      type: Schema.Types.ObjectId,
+      ref: 'ContactGroup',
+    },
     lastMessage: {
       type: Schema.Types.ObjectId,
       ref: 'Message',
@@ -32,6 +49,7 @@ const conversationSchema = new Schema<IConversation>(
     toJSON: {
       transform: (_doc, ret: Record<string, unknown>) => {
         delete ret.__v;
+        if (ret.groupId != null) ret.groupId = String(ret.groupId);
         return ret;
       },
     },
