@@ -41,3 +41,18 @@ export const addGroupMemberRequest = async (
   });
   return data.data.group;
 };
+
+export const updateGroupRequest = async (
+  groupId: string,
+  payload: { name?: string; profilePicture?: string },
+): Promise<ContactGroup> => {
+  const { data } = await api.patch<GroupResponse>(
+    `/groups/${encodeURIComponent(groupId)}`,
+    payload,
+  );
+  return data.data.group;
+};
+
+export const exitGroupRequest = async (groupId: string): Promise<void> => {
+  await api.post(`/groups/${encodeURIComponent(groupId)}/exit`);
+};

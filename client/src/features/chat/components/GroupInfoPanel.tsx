@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import type { ContactGroup, User } from '../types/chat.types';
 import { Avatar } from '../../../components/Avatar';
+import { uploadProfileAvatarRequest } from '../services/upload.service';
 import '../../../styles/components/GroupInfoPanel.scss';
 
 interface GroupInfoPanelProps {
@@ -8,7 +9,11 @@ interface GroupInfoPanelProps {
   currentUserId: string;
   directoryUsers: User[];
   isAddingMembers?: boolean;
+  isUpdatingGroup?: boolean;
+  isExitingGroup?: boolean;
   onAddMembers: (userIds: string[]) => void;
+  onUpdateGroup?: (payload: { name?: string; profilePicture?: string }) => void;
+  onExitGroup?: () => void;
 }
 
 export const GroupInfoPanel = ({
@@ -16,10 +21,33 @@ export const GroupInfoPanel = ({
   currentUserId,
   directoryUsers,
   isAddingMembers = false,
+  isUpdatingGroup = false,
+  isExitingGroup = false,
   onAddMembers,
+  onUpdateGroup,
+  onExitGroup,
 }: GroupInfoPanelProps) => {
   const [addSearch, setAddSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState(group.name);
+  const [editAvatar, setEditAvatar] = useState(group.profilePicture ?? '');
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onUpdateGroup) return;
+    setIsUploadingPhoto(true);
+    try {
+      const uploaded = await uploadProfileAvatarRequest(file);
+      setEditAvatar(uploaded.url);
+      onUpdateGroup({ profilePicture: uploaded.url });
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
 
   const memberIds = useMemo(
     () => new Set(group.members.map((m) => String(m._id))),
@@ -63,12 +91,90 @@ export const GroupInfoPanel = ({
   return (
     <div className="group-info">
       <div className="group-info__hero">
-        <span className="group-info__avatar" aria-hidden>
-          {group.name.charAt(0).toUpperCase()}
-        </span>
+        {group.profilePicture ? (
+          <img src={group.profilePicture} alt={group.name} className="group-info__avatar-img" />
+        ) : (
+          <span className="group-info__avatar" aria-hidden>
+            {group.name.charAt(0).toUpperCase()}
+          </span>
+        )}
         <h4 className="group-info__name">{group.name}</h4>
         <p className="group-info__meta">{group.members.length} members</p>
+        {onUpdateGroup && (
+          <div className="group-info__photo-actions">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="group-info__file-input"
+              onChange={(e) => void handlePhotoUpload(e)}
+            />
+            <button
+              type="button"
+              className="group-info__edit-toggle"
+              disabled={isUploadingPhoto || isUpdatingGroup}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isUploadingPhoto ? 'Uploading...' : 'Upload photo'}
+            </button>
+            {group.profilePicture && (
+              <button
+                type="button"
+                className="group-info__remove-photo"
+                disabled={isUploadingPhoto || isUpdatingGroup}
+                onClick={() => {
+                  setEditAvatar('');
+                  onUpdateGroup({ profilePicture: '' });
+                }}
+              >
+                Remove photo
+              </button>
+            )}
+            <button
+              type="button"
+              className="group-info__edit-toggle"
+              onClick={() => {
+                setEditName(group.name);
+                setEditAvatar(group.profilePicture ?? '');
+                setIsEditing((prev) => !prev);
+              }}
+            >
+              {isEditing ? 'Cancel edit' : 'Edit group name'}
+            </button>
+          </div>
+        )}
       </div>
+
+      {isEditing && onUpdateGroup && (
+        <section className="group-info__section">
+          <h5 className="group-info__section-title">Edit group</h5>
+          <input
+            type="text"
+            className="group-info__search"
+            placeholder="Group name"
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+          />
+          <input
+            type="url"
+            className="group-info__search"
+            placeholder="Group image URL (https://...)"
+            value={editAvatar}
+            onChange={(e) => setEditAvatar(e.target.value)}
+          />
+          <button
+            type="button"
+            className="group-info__add-btn"
+            disabled={isUpdatingGroup || !editName.trim()}
+            onClick={() => {
+              onUpdateGroup({ name: editName.trim(), profilePicture: editAvatar.trim() });
+              setIsEditing(false);
+            }}
+          >
+            {isUpdatingGroup ? 'Saving...' : 'Save changes'}
+          </button>
+        </section>
+      )}
 
       <section className="group-info__section">
         <h5 className="group-info__section-title">Members</h5>
@@ -145,6 +251,19 @@ export const GroupInfoPanel = ({
               : `Add ${selectedIds.size} member${selectedIds.size === 1 ? '' : 's'}`}
         </button>
       </section>
+
+      {onExitGroup && (
+        <section className="group-info__section">
+          <button
+            type="button"
+            className="group-info__exit-btn"
+            disabled={isExitingGroup}
+            onClick={onExitGroup}
+          >
+            {isExitingGroup ? 'Exiting...' : 'Exit group'}
+          </button>
+        </section>
+      )}
     </div>
   );
 };

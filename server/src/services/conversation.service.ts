@@ -176,3 +176,105 @@ export const getConversationById = async (conversationId: string, userId: string
     unreadCount,
   };
 };
+
+export const createGroupConversation = async (
+  creatorId: string,
+  groupName: string,
+  participantIds: string[],
+  groupAvatar?: string,
+) => {
+  const uniqueIds = Array.from(new Set([creatorId, ...participantIds]));
+  const validIds = uniqueIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+  if (validIds.length < 2) {
+    throw new AppError('A group requires at least 2 valid members.', 400);
+  }
+
+  const conversation = await ConversationModel.create({
+    participants: validIds,
+    isGroup: true,
+    groupName: groupName.trim(),
+    groupAvatar: groupAvatar?.trim() || '',
+    groupAdmin: creatorId,
+  });
+
+  const populated = await populateConversation(conversation._id);
+  return {
+    ...(populated?.toJSON() as unknown as Record<string, unknown>),
+    unreadCount: 0,
+  };
+};
+
+export const updateGroupInfo = async (
+  conversationId: string,
+  userId: string,
+  updates: { groupName?: string; groupAvatar?: string },
+) => {
+  const conversation = await assertConversationMember(conversationId, userId);
+  if (!conversation.isGroup) {
+    throw new AppError('Only group conversations can be updated.', 400);
+  }
+
+  if (updates.groupName !== undefined) {
+    conversation.groupName = updates.groupName.trim();
+  }
+  if (updates.groupAvatar !== undefined) {
+    conversation.groupAvatar = updates.groupAvatar.trim();
+  }
+  await conversation.save();
+
+  const populated = await populateConversation(conversation._id);
+  return {
+    ...(populated?.toJSON() as unknown as Record<string, unknown>),
+    unreadCount: 0,
+  };
+};
+
+export const addGroupMembers = async (
+  conversationId: string,
+  userId: string,
+  participantIds: string[],
+) => {
+  const conversation = await assertConversationMember(conversationId, userId);
+  if (!conversation.isGroup) {
+    throw new AppError('Cannot add members to a 1-to-1 conversation.', 400);
+  }
+
+  const existingSet = new Set(conversation.participants.map((id) => id.toString()));
+  for (const id of participantIds) {
+    if (mongoose.Types.ObjectId.isValid(id) && !existingSet.has(id)) {
+      const exists = await UserModel.exists({ _id: id });
+      if (exists) {
+        conversation.participants.push(new mongoose.Types.ObjectId(id));
+        existingSet.add(id);
+      }
+    }
+  }
+  await conversation.save();
+
+  const populated = await populateConversation(conversation._id);
+  return {
+    ...(populated?.toJSON() as unknown as Record<string, unknown>),
+    unreadCount: 0,
+  };
+};
+
+export const exitGroup = async (conversationId: string, userId: string): Promise<void> => {
+  const conversation = await assertConversationMember(conversationId, userId);
+  if (!conversation.isGroup) {
+    throw new AppError('Cannot exit a 1-to-1 conversation.', 400);
+  }
+
+  conversation.participants = conversation.participants.filter(
+    (id) => id.toString() !== userId,
+  );
+
+  if (conversation.participants.length === 0) {
+    await ConversationModel.findByIdAndDelete(conversation._id);
+    return;
+  }
+
+  if (conversation.groupAdmin?.toString() === userId) {
+    conversation.groupAdmin = conversation.participants[0];
+  }
+  await conversation.save();
+};

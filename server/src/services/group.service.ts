@@ -159,3 +159,68 @@ export const addMemberToGroup = async (groupId: string, currentUserId: string, u
   notifyMembers(memberList, 'conversations_changed');
   return populateGroup((finalGroup ?? refreshed)._id);
 };
+
+export const updateGroup = async (
+  groupId: string,
+  currentUserId: string,
+  updates: { name?: string; profilePicture?: string },
+) => {
+  if (!mongoose.Types.ObjectId.isValid(groupId)) {
+    throw new AppError('Invalid group ID.', 400);
+  }
+  const group = await ContactGroupModel.findById(groupId);
+  if (!group) throw new AppError('Group not found.', 404);
+
+  const isMember = group.members.some((m) => m.toString() === currentUserId);
+  if (!isMember) throw new AppError('You are not a member of this group.', 403);
+
+  if (updates.name !== undefined) {
+    group.set('name', updates.name.trim());
+    if (group.conversationId) {
+      await ConversationModel.findByIdAndUpdate(group.conversationId, { name: updates.name.trim() });
+    }
+  }
+  if (updates.profilePicture !== undefined) {
+    group.set('profilePicture', updates.profilePicture.trim());
+  }
+  await group.save();
+
+  const memberList = uniqueMemberIds(group.members);
+  notifyMembers(memberList, 'groups_changed');
+  notifyMembers(memberList, 'conversations_changed');
+  return populateGroup(group._id);
+};
+
+export const exitGroup = async (groupId: string, currentUserId: string): Promise<void> => {
+  if (!mongoose.Types.ObjectId.isValid(groupId)) {
+    throw new AppError('Invalid group ID.', 400);
+  }
+  const group = await ContactGroupModel.findById(groupId);
+  if (!group) throw new AppError('Group not found.', 404);
+
+  const isMember = group.members.some((m) => m.toString() === currentUserId);
+  if (!isMember) throw new AppError('You are not a member of this group.', 403);
+
+  const previousMembers = uniqueMemberIds(group.members);
+  group.members = group.members.filter((m) => m.toString() !== currentUserId);
+
+  if (group.members.length === 0) {
+    if (group.conversationId) {
+      await ConversationModel.findByIdAndDelete(group.conversationId);
+    }
+    await ContactGroupModel.findByIdAndDelete(group._id);
+  } else {
+    if (group.createdBy.toString() === currentUserId) {
+      group.createdBy = group.members[0];
+    }
+    await group.save();
+    if (group.conversationId) {
+      await ConversationModel.findByIdAndUpdate(group.conversationId, {
+        $pull: { participants: currentUserId },
+      });
+    }
+  }
+
+  notifyMembers(previousMembers, 'groups_changed');
+  notifyMembers(previousMembers, 'conversations_changed');
+};

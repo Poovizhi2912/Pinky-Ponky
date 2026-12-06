@@ -171,3 +171,69 @@
     }
   }
 }
+
+.group-info__avatar-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.group-info__edit-toggle {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.group-info__exit-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: rgba(220, 38, 38, 0.12);
+  color: var(--status-error);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+
+  &:hover:not(:disabled) {
+    background-color: rgba(220, 38, 38, 0.2);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.group-info__file-input {
+  display: none;
+}
+
+.group-info__photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.group-info__remove-photo {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--status-error);
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}

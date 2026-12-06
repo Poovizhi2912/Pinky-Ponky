@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../../../stores/authStore';
 import { useChatStore } from '../../../stores/chatStore';
 import { useSocket } from '../../../stores/socketStore';
+import { exitGroupRequest, updateGroupRequest } from '../services/group.service';
 import '../../../styles/pages/ChatDashboardPage.scss';
 
 export const ChatDashboardPage = () => {
@@ -196,48 +197,70 @@ export const ChatDashboardPage = () => {
         />
       </div>
 
-      {showDetails && activeConversation && isGroupConversation(activeConversation) && !activeGroup && (
-        <aside className="chat-dashboard__details">
-          <div className="chat-dashboard__details-header">
-            <h3>Group info</h3>
-            <button type="button" onClick={() => setShowDetails(false)} aria-label="Close">
-              ×
-            </button>
-          </div>
-          <p className="chat-dashboard__details-loading">Loading group details…</p>
-        </aside>
-      )}
-
-      {showDetails && activeGroup && (
-        <aside className="chat-dashboard__details">
-          <div className="chat-dashboard__details-header">
-            <h3>Group info</h3>
-            <button
-              type="button"
-              onClick={() => setShowDetails(false)}
-              aria-label="Close group info"
-            >
-              ×
-            </button>
-          </div>
-          <GroupInfoPanel
-            group={activeGroup}
-            currentUserId={user._id}
-            directoryUsers={peopleForGroupAdd}
-            isAddingMembers={isAddingGroupMembers}
-            onAddMembers={(userIds) => {
-              void (async () => {
-                setIsAddingGroupMembers(true);
-                try {
-                  await addMembersToContactGroup(activeGroup._id, userIds);
-                } finally {
-                  setIsAddingGroupMembers(false);
-                }
-              })();
-            }}
-          />
-        </aside>
-      )}
+      {showDetails && activeConversation && isGroupConversation(activeConversation) && (() => {
+        const resolvedGroup = activeGroup ?? {
+          _id: activeConversation.groupId || activeConversation._id,
+          name: activeConversation.name || 'Group',
+          createdBy: '',
+          conversationId: activeConversation._id,
+          members: activeConversation.participants,
+          updatedAt: activeConversation.updatedAt,
+        };
+        return (
+          <aside className="chat-dashboard__details">
+            <div className="chat-dashboard__details-header">
+              <h3>Group info</h3>
+              <button
+                type="button"
+                onClick={() => setShowDetails(false)}
+                aria-label="Close group info"
+              >
+                ×
+              </button>
+            </div>
+            <GroupInfoPanel
+              group={resolvedGroup}
+              currentUserId={user._id}
+              directoryUsers={peopleForGroupAdd}
+              isAddingMembers={isAddingGroupMembers}
+              onAddMembers={(userIds) => {
+                void (async () => {
+                  setIsAddingGroupMembers(true);
+                  try {
+                    await addMembersToContactGroup(resolvedGroup._id, userIds);
+                  } finally {
+                    setIsAddingGroupMembers(false);
+                  }
+                })();
+              }}
+              onUpdateGroup={(payload) => {
+                void (async () => {
+                  try {
+                    await updateGroupRequest(resolvedGroup._id, payload);
+                    await loadConversations();
+                    showToast('Group info updated', 'success');
+                  } catch {
+                    showToast('Failed to update group info', 'error');
+                  }
+                })();
+              }}
+              onExitGroup={() => {
+                void (async () => {
+                  try {
+                    await exitGroupRequest(resolvedGroup._id);
+                    setShowDetails(false);
+                    setActiveConversationId(null);
+                    await loadConversations();
+                    showToast('You exited the group', 'info');
+                  } catch {
+                    showToast('Failed to exit group', 'error');
+                  }
+                })();
+              }}
+            />
+          </aside>
+        );
+      })()}
 
       {showDetails && activePeer && !activeGroup && (
         <aside className="chat-dashboard__details">

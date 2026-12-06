@@ -47,6 +47,7 @@ export interface Conversation {
 export interface ContactGroup {
   _id: string;
   name: string;
+  profilePicture?: string;
   createdBy: string;
   conversationId?: string;
   members: User[];

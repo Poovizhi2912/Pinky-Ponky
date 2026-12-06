@@ -64,9 +64,9 @@
 
   &__search {
     padding: $space-3 $space-4 $space-2;
-    display: flex;
+    // display: flex;
     align-items: center;
-    gap: $space-2;
+    // gap: $space-2;
   }
 
   &__search-field {
@@ -76,11 +76,13 @@
 
   &__people-filter {
     display: flex;
-    flex-shrink: 0;
+    margin-top: 0.3rem;
+    min-height: 1.8rem;
     border: 1px solid var(--border-subtle);
     border-radius: $radius-full;
     overflow: hidden;
     background-color: var(--bg-surface-alt);
+    justify-content: space-evenly;
   }
 
   &__people-filter-btn {
@@ -96,9 +98,11 @@
     &:hover:not(&--active) {
       background-color: var(--bg-hover);
       color: var(--text-primary);
+      border-radius: $radius-full;
     }
 
     &--active {
+      border-radius: $radius-full;
       background-color: var(--accent-primary);
       color: var(--text-on-accent);
     }
