@@ -7,6 +7,7 @@ import { GroupInfoPanel } from '../components/GroupInfoPanel';
 import { isGroupConversation, resolveContactGroup } from '../utils/conversationDisplay';
 import type { User } from '../types/chat.types';
 import { Sidebar } from '../components/Sidebar';
+import { PostLoginWelcomeModal } from '../components/PostLoginWelcomeModal';
 import type { Conversation } from '../types/chat.types';
 import {
   bindChatSocket,
@@ -27,6 +28,13 @@ export const ChatDashboardPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showDetails, setShowDetails] = useState(false);
   const [isAddingGroupMembers, setIsAddingGroupMembers] = useState(false);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(() => {
+    if (sessionStorage.getItem('post_login_welcome') === '1') {
+      sessionStorage.removeItem('post_login_welcome');
+      return true;
+    }
+    return false;
+  });
 
   const conversations = useChatStore((s) => s.conversations);
   const isLoadingConversations = useChatStore((s) => s.isLoadingConversations);
@@ -276,6 +284,12 @@ export const ChatDashboardPage = () => {
           </div>
           <ProfileCard user={activePeer} compact />
         </aside>
+      )}
+      {showWelcomeModal && (
+        <PostLoginWelcomeModal
+          userName={user.name || user.username}
+          onClose={() => setShowWelcomeModal(false)}
+        />
       )}
     </div>
   );

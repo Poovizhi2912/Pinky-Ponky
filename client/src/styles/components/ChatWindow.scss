@@ -97,6 +97,27 @@
     min-width: 0;
   }
 
+  &__peer-title-row {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-width: 0;
+  }
+
+  &__private-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background-color: var(--bg-surface-alt);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
   &__peer-name {
     font-size: $font-size-md;
     font-weight: 600;
@@ -110,9 +131,10 @@
   }
 
   &__details-btn {
-    padding: $space-1 $space-3;
-    border-radius: $radius-sm;
+    padding: 6px 14px;
+    border-radius: 9999px;
     border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-alt);
     font-size: $font-size-xs;
     font-weight: 600;
     color: var(--text-secondary);

@@ -38,22 +38,41 @@
   @include respond-below('md') {
     max-width: min(88%, 520px);
   }
-  padding: $space-3 $space-4;
-  border-radius: $radius-lg;
+  padding: 10px 16px;
+  border-radius: 18px;
   box-shadow: var(--shadow-sm);
   word-break: break-word;
 
   &--own {
     background-color: var(--bubble-sent-bg);
     color: var(--bubble-sent-text);
-    border-bottom-right-radius: $space-1;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 2px 8px rgba(110, 0, 51, 0.16);
+
+    .message-bubble__quote {
+      border-left-color: currentColor;
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .message-bubble__quote-snippet {
+      color: inherit;
+      opacity: 0.85;
+    }
+
+    [data-theme='dark'] & {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+
+      .message-bubble__quote {
+        background-color: rgba(38, 12, 20, 0.1);
+      }
+    }
   }
 
   &--peer {
     background-color: var(--bubble-received-bg);
     color: var(--bubble-received-text);
     border: 1px solid var(--border-subtle);
-    border-bottom-left-radius: $space-1;
+    border-bottom-left-radius: 4px;
   }
 
   &__content {

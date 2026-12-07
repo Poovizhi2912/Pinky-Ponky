@@ -119,6 +119,8 @@ export const ChatWindow = ({
   const title = getConversationTitle(conversation, currentUserId);
   const onlineCount = conversation.participants.filter((p) => p.isOnline).length;
 
+  const isPrivateLogin = sessionStorage.getItem('is_private_login') === '1';
+
   return (
     <section className={`chat-window${isGroup ? ' chat-window--group' : ''}`}>
       <header className="chat-window__header">
@@ -139,7 +141,18 @@ export const ChatWindow = ({
                 {title.charAt(0).toUpperCase()}
               </span>
               <div className="chat-window__peer-info">
-                <h2 className="chat-window__peer-name">{title}</h2>
+                <div className="chat-window__peer-title-row">
+                  <h2 className="chat-window__peer-name">{title}</h2>
+                  {isPrivateLogin && (
+                    <span className="chat-window__private-badge" title="Private encrypted chat">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      <span>Private</span>
+                    </span>
+                  )}
+                </div>
                 <span className="chat-window__peer-status">
                   {conversation.participants.length} members
                   {onlineCount > 0 ? ` · ${onlineCount} online` : ''}
@@ -157,7 +170,18 @@ export const ChatWindow = ({
                   showStatus
                 />
                 <div className="chat-window__peer-info">
-                  <h2 className="chat-window__peer-name">{peer.name}</h2>
+                  <div className="chat-window__peer-title-row">
+                    <h2 className="chat-window__peer-name">{peer.name}</h2>
+                    {isPrivateLogin && (
+                      <span className="chat-window__private-badge" title="Private encrypted chat">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                        <span>Private</span>
+                      </span>
+                    )}
+                  </div>
                   <span className="chat-window__peer-status">
                     {peer.isOnline ? 'Online' : `Last seen ${formatLastSeen(peer.lastSeen)}`}
                   </span>

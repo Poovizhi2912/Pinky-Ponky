@@ -56,8 +56,8 @@ export const createApp = (): Application => {
   app.use('/api/conversations', conversationRoutes);
   app.use('/api/messages', messageRoutes);
   app.use('/api/groups', groupRoutes);
-  app.use('/api/uploads', uploadRoutes);
   app.use('/api/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+  app.use('/api/uploads', uploadRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

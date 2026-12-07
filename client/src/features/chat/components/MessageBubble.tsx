@@ -131,7 +131,6 @@ export const MessageBubble = ({
             className="message-bubble__media"
             src={src}
             alt={message.messageType === 'gif' ? 'GIF' : 'Image'}
-            loading="lazy"
           />
         </a>
       );

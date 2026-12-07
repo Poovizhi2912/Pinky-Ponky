@@ -140,13 +140,17 @@ export const MessageInput = ({
         <div className="message-input__tools">
           <button
             type="button"
-            className="message-input__tool"
+            className="message-input__tool message-input__tool--image"
             onClick={() => fileInputRef.current?.click()}
             disabled={inputDisabled}
             aria-label="Attach image, video, or file"
             title="Attach image, video, or file"
           >
-            📎
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" ry="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
           </button>
           <button
             type="button"
@@ -188,7 +192,14 @@ export const MessageInput = ({
           disabled={inputDisabled || text.trim().length === 0}
           aria-label="Send message"
         >
-          {isUploading ? '...' : 'Send'}
+          {isUploading ? (
+            '...'
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="12" y1="19" x2="12" y2="5" />
+              <polyline points="5 12 12 5 19 12" />
+            </svg>
+          )}
         </button>
       </form>
     </div>

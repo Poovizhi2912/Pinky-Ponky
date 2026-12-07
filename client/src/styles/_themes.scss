@@ -1,27 +1,27 @@
 :root,
 [data-theme='light'] {
-  --bg-app: #f6f7fb;
+  --bg-app: #fdf8f9;
   --bg-surface: #ffffff;
-  --bg-surface-alt: #f1f3f9;
-  --bg-hover: #eef1f8;
-  --bg-active: #fce7f3;
+  --bg-surface-alt: #faf0f2;
+  --bg-hover: #f7e6ea;
+  --bg-active: #f9dfe6;
 
-  --text-primary: #141726;
-  --text-secondary: #5a6178;
-  --text-muted: #8a92a8;
+  --text-primary: #2a1820;
+  --text-secondary: #6e5660;
+  --text-muted: #9a828c;
   --text-on-accent: #ffffff;
 
-  --accent-primary: #e11d74;
-  --accent-primary-hover: #be185d;
-  --accent-soft: rgba(225, 29, 116, 0.12);
+  --accent-primary: #6e0033;
+  --accent-primary-hover: #560028;
+  --accent-soft: rgba(110, 0, 51, 0.1);
 
-  --bubble-sent-bg: #e11d74;
+  --bubble-sent-bg: #6e0033;
   --bubble-sent-text: #ffffff;
   --bubble-received-bg: #ffffff;
-  --bubble-received-text: #141726;
+  --bubble-received-text: #2a1820;
 
-  --border-subtle: #e5e8f0;
-  --border-strong: #cfd5e3;
+  --border-subtle: #efe0e4;
+  --border-strong: #dfc6cd;
 
   --status-online: #16a34a;
   --status-offline: #9ca3af;
@@ -34,28 +34,28 @@
 }
 
 [data-theme='dark'] {
-  --bg-app: #0d1017;
-  --bg-surface: #151923;
-  --bg-surface-alt: #1c2230;
-  --bg-hover: #22293a;
-  --bg-active: rgba(244, 63, 142, 0.16);
+  --bg-app: #180e12;
+  --bg-surface: #211419;
+  --bg-surface-alt: #2b1b21;
+  --bg-hover: #352129;
+  --bg-active: rgba(244, 166, 184, 0.18);
 
-  --text-primary: #f1f4f9;
-  --text-secondary: #a2acc2;
-  --text-muted: #6e7891;
-  --text-on-accent: #ffffff;
+  --text-primary: #f7ecef;
+  --text-secondary: #c4aab3;
+  --text-muted: #8e737d;
+  --text-on-accent: #260c14;
 
-  --accent-primary: #f43f8e;
-  --accent-primary-hover: #e11d74;
-  --accent-soft: rgba(244, 63, 142, 0.16);
+  --accent-primary: #f4a6b8;
+  --accent-primary-hover: #f08ca3;
+  --accent-soft: rgba(244, 166, 184, 0.16);
 
-  --bubble-sent-bg: #e11d74;
-  --bubble-sent-text: #ffffff;
-  --bubble-received-bg: #1c2230;
-  --bubble-received-text: #f1f4f9;
+  --bubble-sent-bg: #f4a6b8;
+  --bubble-sent-text: #260c14;
+  --bubble-received-bg: #26181d;
+  --bubble-received-text: #f7ecef;
 
-  --border-subtle: #242b3b;
-  --border-strong: #353f56;
+  --border-subtle: #38242c;
+  --border-strong: #4d323c;
 
   --status-online: #22c55e;
   --status-offline: #64748b;
