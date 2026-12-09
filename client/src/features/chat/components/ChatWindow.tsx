@@ -107,7 +107,7 @@ export const ChatWindow = ({
       <section className="chat-window chat-window--empty">
         <div className="chat-window__placeholder">
           <div className="chat-window__logo">💬</div>
-          <h2>Welcome to Pinky-Ponky</h2>
+          <h2>Welcome to Pynkx</h2>
           <p>Select a conversation from the sidebar or search for someone to start messaging.</p>
         </div>
       </section>

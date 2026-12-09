@@ -25,7 +25,7 @@ import {
 import { useChatStore } from '../../../stores/chatStore';
 import { isGroupConversation } from '../utils/conversationDisplay';
 import '../../../styles/components/Sidebar.scss';
-import { DarkThemeIcon, LightThemeIcon, PinIcon, SettingsIcon } from '../../../assets/ExportIcons';
+import { AppIcon, DarkThemeIcon, LightThemeIcon, PinIcon, SettingsIcon } from '../../../assets/ExportIcons';
 
 interface SidebarProps {
   currentUser: User;
@@ -333,8 +333,8 @@ export const Sidebar = ({
     <aside className="sidebar">
       <header className="sidebar__header">
         <div className="sidebar__brand">
-          <span className="sidebar__brand-dot" />
-          <h1 className="sidebar__title">Pinky-Ponky</h1>
+          <AppIcon/>
+          <h1 className="sidebar__title">Pynkx</h1>
         </div>
 
         <div className="sidebar__actions">

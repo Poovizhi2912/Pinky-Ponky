@@ -1,7 +1,7 @@
 import { env, normalizeOrigin } from './env';
 
 /** Deployed Vercel frontend — always permitted in production (also set CLIENT_URL on Render). */
-export const PRODUCTION_FRONTEND_ORIGINS = ['https://pinky-ponky-delta.vercel.app'] as const;
+export const PRODUCTION_FRONTEND_ORIGINS = ['https://pynkx-delta.vercel.app'] as const;
 
 const LOCAL_DEV_ORIGINS = [
   'http://localhost:5173',

@@ -44,7 +44,7 @@ export const createApp = (): Application => {
     res.status(isConnected ? 200 : 503).json({
       success: isConnected,
       status: isConnected ? 'ok' : 'degraded',
-      service: 'pinky-ponky-server',
+      service: 'pynkx-server',
       environment: env.nodeEnv,
       database: isConnected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),

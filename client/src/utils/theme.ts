@@ -1,8 +1,8 @@
 import type { ThemeMode } from '../features/chat/types/chat.types';
 
-const STORAGE_KEY = 'pinky-ponky-theme';
+const STORAGE_KEY = 'pynkx-theme';
 
-export const THEME_CHANGE_EVENT = 'pinky-ponky-theme-change';
+export const THEME_CHANGE_EVENT = 'pynkx-theme-change';
 
 const readStoredTheme = (): ThemeMode | null => {
   const saved = localStorage.getItem(STORAGE_KEY);

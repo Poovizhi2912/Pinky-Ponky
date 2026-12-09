@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'pinky-ponky-desktop-notifications';
+const STORAGE_KEY = 'pynkx-desktop-notifications';
 
 export const areDesktopNotificationsEnabled = (): boolean => {
   try {

@@ -7,6 +7,20 @@ import { getApiErrorMessage } from '../../../services/api';
 import { AuthLayout } from '../layouts/AuthLayout';
 import '../../../styles/pages/AuthPages.scss';
 
+function AuthArrowIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M3 8h9m0 0L9 5m3 3L9 11"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export const RegisterPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -17,6 +31,7 @@ export const RegisterPage = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -25,7 +40,7 @@ export const RegisterPage = () => {
     const trimmedUsername = username.trim().toLowerCase();
     if (!name.trim() || trimmedUsername.length < 3 || !email.trim() || password.length < 6) {
       setError(
-        'Please enter your name, a username (3+ chars), email, and a password of at least 6 characters.',
+        'Please enter your name, a handle (3+ chars), email, and a password of at least 6 characters.',
       );
       return;
     }
@@ -55,40 +70,49 @@ export const RegisterPage = () => {
     redirectPath !== '/' ? `/login?redirect=${encodeURIComponent(redirectPath)}` : '/login';
 
   return (
-    <AuthLayout title="Create an account" subtitle="Join Pinky-Ponky and start chatting">
+    <AuthLayout
+      variant="register"
+      title="Create account"
+      subtitle="Choose a username handle. We'll only show what you need for privacy-first chat."
+    >
       <form className="auth-form" onSubmit={handleSubmit}>
         <ErrorMessage message={error} />
 
-        <div className="auth-form__group">
-          <label htmlFor="register-name">Full Name</label>
-          <input
-            id="register-name"
-            type="text"
-            placeholder="Alex Rivera"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
+        <div className="auth-form__row">
+          <div className="auth-form__group">
+            <label htmlFor="register-name">Full name</label>
+            <input
+              id="register-name"
+              type="text"
+              placeholder="Alex Rivera"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="auth-form__group">
+            <label htmlFor="register-username">Handle</label>
+            <input
+              id="register-username"
+              type="text"
+              placeholder="alex"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </div>
         </div>
 
         <div className="auth-form__group">
-          <label htmlFor="register-username">Username</label>
-          <input
-            id="register-username"
-            type="text"
-            placeholder="alex"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </div>
-
-        <div className="auth-form__group">
-          <label htmlFor="register-email">Email</label>
+          <label htmlFor="register-email">Email address</label>
           <input
             id="register-email"
             type="email"
             placeholder="you@example.com"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -100,15 +124,29 @@ export const RegisterPage = () => {
           <input
             id="register-password"
             type="password"
-            placeholder="Minimum 6 characters"
+            placeholder="Password"
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
 
+        <div className="auth-form__group">
+          <label htmlFor="register-invite">Invite code (optional)</label>
+          <input
+            id="register-invite"
+            type="text"
+            placeholder="From a friend or workspace"
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            autoComplete="off"
+          />
+        </div>
+
         <button type="submit" className="auth-form__submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating account...' : 'Create Account'}
+          {isSubmitting ? 'Creating account...' : 'Create PYNKX account'}
+          {!isSubmitting && <AuthArrowIcon />}
         </button>
 
         <p className="auth-form__footer">

@@ -60,7 +60,7 @@ const userSchema = new Schema<IUser>(
     bio: {
       type: String,
       maxlength: [200, 'Bio cannot exceed 200 characters'],
-      default: 'Hey there! I am using Pinky-Ponky.',
+      default: 'Hey there! I am using Pynkx.',
     },
     isOnline: {
       type: Boolean,

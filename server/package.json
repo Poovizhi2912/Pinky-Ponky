@@ -1,7 +1,7 @@
 {
-  "name": "pinky-ponky-server",
+  "name": "pynkx-server",
   "version": "1.0.0",
-  "description": "Backend API and Socket.IO server for Pinky-Ponky real-time chat application",
+  "description": "Backend API and Socket.IO server for Pynkx real-time chat application",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",

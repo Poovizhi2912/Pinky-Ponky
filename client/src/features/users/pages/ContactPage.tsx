@@ -95,6 +95,7 @@ export const ContactPage = () => {
 
   return (
     <AuthLayout
+      variant="register"
       title={targetUser ? `Contact ${targetUser.name}` : 'Direct Contact'}
       subtitle="Start a private real-time conversation"
     >

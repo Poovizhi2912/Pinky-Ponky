@@ -1,6 +1,6 @@
-const PINS_KEY = 'pinky-ponky-sidebar-pins';
-const HIDDEN_KEY = 'pinky-ponky-sidebar-hidden';
-const PEOPLE_FILTER_KEY = 'pinky-ponky-sidebar-people-filter';
+const PINS_KEY = 'pynkx-sidebar-pins';
+const HIDDEN_KEY = 'pynkx-sidebar-hidden';
+const PEOPLE_FILTER_KEY = 'pynkx-sidebar-people-filter';
 
 export type SidebarPeopleFilter = 'all' | 'recent' | 'groups';
 

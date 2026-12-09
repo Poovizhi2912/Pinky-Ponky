@@ -1,7 +1,7 @@
 import axios, { AxiosError } from 'axios';
 import { API_URL } from '../config/env';
 
-export const TOKEN_STORAGE_KEY = 'pinky-ponky-token';
+export const TOKEN_STORAGE_KEY = 'pynkx-token';
 
 const baseURL = API_URL;
 

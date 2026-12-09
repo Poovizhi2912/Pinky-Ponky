@@ -7,6 +7,35 @@ import { getApiErrorMessage } from '../../../services/api';
 import { AuthLayout } from '../layouts/AuthLayout';
 import '../../../styles/pages/AuthPages.scss';
 
+function AuthArrowIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M3 8h9m0 0L9 5m3 3L9 11"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function PasskeyIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <circle cx="8" cy="5" r="2.5" stroke="currentColor" strokeWidth="1.25" />
+      <path
+        d="M4.5 14v-1.5a3.5 3.5 0 017 0V14"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      <path d="M11.5 6.5l2 2-1.5 1.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export const LoginPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -52,16 +81,21 @@ export const LoginPage = () => {
     redirectPath !== '/' ? `/register?redirect=${encodeURIComponent(redirectPath)}` : '/register';
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Sign in to continue to your conversations">
+    <AuthLayout
+      variant="login"
+      title="Sign in to PYNKX"
+      subtitle="Pick up where you left off—chats and contacts stay in sync."
+    >
       <form className="auth-form" onSubmit={handleSubmit}>
         <ErrorMessage message={error} />
 
         <div className="auth-form__group">
-          <label htmlFor="login-email">Email</label>
+          <label htmlFor="login-email">Email address</label>
           <input
             id="login-email"
             type="email"
             placeholder="you@example.com"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -73,7 +107,8 @@ export const LoginPage = () => {
           <input
             id="login-password"
             type="password"
-            placeholder="••••••••"
+            placeholder="Password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -81,11 +116,21 @@ export const LoginPage = () => {
         </div>
 
         <button type="submit" className="auth-form__submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in...' : 'Sign In'}
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
+          {!isSubmitting && <AuthArrowIcon />}
+        </button>
+
+        <button
+          type="button"
+          className="auth-form__passkey"
+          onClick={() => showToast('Passkey sign-in is coming soon.', 'info')}
+        >
+          <PasskeyIcon />
+          Continue with Passkey
         </button>
 
         <p className="auth-form__footer">
-          Don&apos;t have an account? <Link to={registerHref}>Create one</Link>
+          New to PYNKX? <Link to={registerHref}>Create an account</Link>
         </p>
       </form>
     </AuthLayout>

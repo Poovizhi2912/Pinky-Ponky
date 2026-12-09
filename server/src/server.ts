@@ -33,7 +33,7 @@ const startServer = async (): Promise<void> => {
     console.log(`CORS allowed origins: ${allowedOrigins.join(', ')}`);
     if (env.nodeEnv === 'production' && /localhost/i.test(env.clientUrl)) {
       console.warn(
-        'CLIENT_URL still includes localhost — set it to your Vercel URL (e.g. https://pinky-ponky-delta.vercel.app).',
+        'CLIENT_URL still includes localhost — set it to your Vercel URL (e.g. https://pynkx-delta.vercel.app).',
       );
     }
   });

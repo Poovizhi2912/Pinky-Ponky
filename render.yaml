@@ -9,4 +9,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: CLIENT_URL
-        value: https://pinky-ponky-delta.vercel.app
+        value: https://pynkx.vercel.app
