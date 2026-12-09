@@ -27,13 +27,6 @@
     gap: $space-2;
   }
 
-  &__brand-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: $radius-full;
-    background-color: var(--accent-primary);
-  }
-
   &__title {
     font-size: $font-size-md;
     font-weight: 800;
@@ -42,8 +35,8 @@
   }
 
   &__brand svg {
-    width: 32px;
-    height: 32px;
+    width: 50px;
+    height: 50px;
   }
 
   &__actions {
@@ -452,12 +445,6 @@
     &__person-icon-btn {
       width: 36px;
       height: 36px;
-    }
-  }
-
-  @include respond-below('sm') {
-    &__brand-dot {
-      display: none;
     }
   }
 }

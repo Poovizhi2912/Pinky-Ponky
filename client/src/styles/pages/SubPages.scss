@@ -32,7 +32,16 @@
   }
 
   &--profile-info {
-    background-color: var(--bg-app);
+    background-color: var(--profile-page-bg, var(--bg-app));
+
+    .subpage__field {
+      input,
+      textarea {
+        border-radius: $radius-md;
+        border: 1px dashed var(--border-strong);
+        background-color: var(--bg-surface-alt);
+      }
+    }
   }
 
   &__header {
@@ -177,29 +186,50 @@
 
 .profile-info {
   &__topbar {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: $space-4;
-    padding: $space-2 0;
+    padding: $space-1 0 $space-3;
+  }
+
+  &__topbar-start {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-width: 0;
 
     h1 {
       margin: 0;
-      text-align: center;
-      font-size: $font-size-lg;
+      font-size: $font-size-md;
       font-weight: 700;
+      letter-spacing: -0.01em;
     }
+  }
+
+  &__divider {
+    height: 1px;
+    margin-bottom: $space-5;
+    background: repeating-linear-gradient(
+      to right,
+      var(--profile-panel-border) 0,
+      var(--profile-panel-border) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+    opacity: 0.85;
   }
 
   &__back {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: $radius-full;
-    border: 1px solid var(--border-subtle);
-    background-color: var(--bg-surface);
+    border: 1px dashed var(--profile-panel-border);
+    background-color: var(--profile-panel-bg);
     @include flex-center;
     font-size: $font-size-lg;
     color: var(--text-primary);
+    flex-shrink: 0;
 
     &:hover {
       background-color: var(--bg-hover);
@@ -207,19 +237,32 @@
     }
   }
 
-  &__tab {
-    padding: $space-2 $space-4;
+  &__handle-pill {
+    flex-shrink: 0;
+    padding: $space-1 $space-3;
     border-radius: $radius-full;
-    border: 1px solid var(--border-subtle);
-    background-color: var(--bg-surface-alt);
+    border: 1px dashed var(--profile-panel-border);
+    background-color: var(--profile-panel-bg);
     font-size: $font-size-xs;
     font-weight: 600;
     color: var(--text-secondary);
+  }
 
-    &:hover {
-      background-color: var(--bg-hover);
-      text-decoration: none;
-      color: var(--text-primary);
+  &__panel {
+    padding: $space-5 $space-6;
+    border-radius: $radius-xl;
+    border: 1px dashed var(--profile-panel-border);
+    background-color: var(--profile-panel-bg);
+    box-shadow: var(--shadow-sm);
+
+    @include respond-below('sm') {
+      padding: $space-4 $space-4;
+    }
+
+    h3 {
+      margin: 0 0 $space-4;
+      font-size: $font-size-sm;
+      font-weight: 700;
     }
   }
 
@@ -228,15 +271,7 @@
     align-items: center;
     justify-content: space-between;
     gap: $space-4;
-    padding: $space-6;
-    border-radius: $radius-xl;
-    border: 1px solid var(--border-subtle);
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent-primary) 14%, var(--bg-surface)),
-      var(--bg-surface)
-    );
-    box-shadow: var(--shadow-sm);
+    margin-bottom: $space-4;
 
     @include respond-below('sm') {
       flex-direction: column;
@@ -251,41 +286,64 @@
     min-width: 0;
   }
 
-  &__hero-text {
-    min-width: 0;
+  &__avatar-wrap {
+    .avatar {
+      width: 88px;
+      height: 88px;
+      font-size: $font-size-2xl;
+      background: linear-gradient(145deg, var(--accent-primary), #ff4d9d);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(194, 0, 88, 0.28);
+    }
 
-    h2 {
-      margin: 0 0 $space-2;
-      font-size: $font-size-xl;
-      font-weight: 700;
+    .avatar__img {
+      border: 2px solid rgba(255, 255, 255, 0.12);
     }
   }
 
-  &__status-row {
+  &__hero-text {
+    min-width: 0;
+  }
+
+  &__name-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: $space-2;
     margin-bottom: $space-2;
+
+    h2 {
+      margin: 0;
+      font-size: $font-size-xl;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
   }
 
-  &__handle {
-    font-size: $font-size-xs;
-    font-weight: 600;
-    color: var(--accent-primary);
+  &__online-pill {
+    padding: 2px $space-2;
+    border-radius: $radius-full;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-alt);
+
+    &--on {
+      color: #e9d5ff;
+      border-color: color-mix(in srgb, #a855f7 50%, transparent);
+      background-color: color-mix(in srgb, #a855f7 22%, transparent);
+    }
   }
 
-  &__bio {
+  &__tagline {
     margin: 0;
     font-size: $font-size-sm;
+    line-height: 1.55;
     color: var(--text-secondary);
-    line-height: 1.5;
-    max-width: 48ch;
-
-    &--muted {
-      font-style: italic;
-      color: var(--text-muted);
-    }
+    max-width: 52ch;
   }
 
   &__edit-btn {
@@ -295,11 +353,16 @@
     background-color: var(--accent-primary);
     color: var(--text-on-accent);
     font-size: $font-size-sm;
-    font-weight: 600;
-    transition: background-color $transition-fast;
+    font-weight: 700;
+    transition: background-color $transition-fast, transform $transition-fast;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background-color: var(--accent-primary-hover);
+    }
+
+    &:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     @include respond-below('sm') {
@@ -309,8 +372,9 @@
 
   &__grid {
     display: grid;
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: 1.15fr 1fr;
     gap: $space-4;
+    margin-bottom: $space-4;
 
     @include respond-below('md') {
       grid-template-columns: 1fr;
@@ -323,50 +387,64 @@
     gap: $space-4;
   }
 
-  &__card {
-    padding: $space-5;
-    border-radius: $radius-lg;
-    border: 1px solid var(--border-subtle);
-    background-color: var(--bg-surface);
-    box-shadow: var(--shadow-sm);
+  &__card-title {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+  }
+
+  &__card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: $radius-full;
+
+    &--shield {
+      color: #f87171;
+      background-color: color-mix(in srgb, #f87171 16%, transparent);
+    }
+  }
+
+  &__card--row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-4;
 
     h3 {
-      margin: 0 0 $space-3;
-      font-size: $font-size-sm;
-      font-weight: 700;
-    }
-
-    &--row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: $space-4;
-
-      h3 {
-        margin-bottom: $space-1;
-      }
+      margin-bottom: $space-1;
     }
   }
 
   &__card-lead {
     margin: 0 0 $space-3;
     font-size: $font-size-xs;
+    line-height: 1.5;
     color: var(--text-muted);
+
+    &--tight {
+      margin-bottom: 0;
+    }
   }
 
   &__details {
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: $space-3;
 
     div {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: $space-3;
-      padding-bottom: $space-2;
-      border-bottom: 1px solid var(--border-subtle);
+      padding: $space-3 0;
+      border-bottom: 1px dashed color-mix(in srgb, var(--profile-panel-border) 70%, transparent);
+
+      &:first-child {
+        padding-top: 0;
+      }
 
       &:last-child {
         border-bottom: none;
@@ -391,29 +469,76 @@
 
   &__fingerprint {
     display: block;
+    width: 100%;
+    text-align: left;
     padding: $space-3 $space-4;
     border-radius: $radius-md;
     background-color: var(--bg-surface-alt);
     border: 1px dashed var(--border-strong);
     font-family: ui-monospace, 'Cascadia Code', monospace;
     font-size: $font-size-sm;
-    color: var(--accent-primary);
-    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background-color $transition-fast, border-color $transition-fast;
+
+    &:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--accent-primary);
+    }
   }
 
   &__theme-btn {
     flex-shrink: 0;
     padding: $space-2 $space-4;
     border-radius: $radius-full;
-    border: 1px solid var(--border-subtle);
-    background-color: var(--bg-surface-alt);
+    border: 1px dashed var(--profile-panel-border);
+    background-color: transparent;
     font-size: $font-size-xs;
     font-weight: 600;
     color: var(--text-primary);
-    transition: background-color $transition-fast;
+    transition: background-color $transition-fast, border-color $transition-fast;
 
     &:hover {
       background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+  }
+
+  &__contact {
+    margin-bottom: $space-4;
+
+    h3 {
+      text-transform: capitalize;
+    }
+  }
+
+  &__contact-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3;
+  }
+
+  &__contact-url {
+    flex: 1;
+    min-width: 200px;
+    padding: $space-3 $space-4;
+    border-radius: $radius-md;
+    border: 1px dashed var(--border-strong);
+    background-color: var(--bg-surface-alt);
+    font-size: $font-size-xs;
+    color: var(--text-secondary);
+    word-break: break-all;
+  }
+
+  &__edit {
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+
+    h3 {
+      text-transform: capitalize;
     }
   }
 }

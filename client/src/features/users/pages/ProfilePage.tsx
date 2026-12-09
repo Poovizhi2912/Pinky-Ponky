@@ -1,29 +1,50 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar } from '../../../components/Avatar';
 import { ErrorMessage } from '../../../components/ErrorMessage';
 import { useTheme } from '../../../hooks/useTheme';
 import { useAuth } from '../../../stores/authStore';
+import { useChatStore } from '../../../stores/chatStore';
 import { useToast } from '../../../stores/toastStore';
 import { uploadProfileAvatarRequest } from '../../chat/services/upload.service';
 import { updateProfileRequest } from '../services/user.service';
 import type { User } from '../types/user.types';
 import { getApiErrorMessage } from '../../../services/api';
-import { OnlineStatus } from '../components/OnlineStatus';
 import '../../../styles/pages/SubPages.scss';
 
-function deviceFingerprint(seed: string): string {
-  let hash = 0;
+function formatDeviceFingerprint(seed: string): string {
+  const segments: string[] = [];
+  let hash = 2166136261;
   for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
   }
-  return `PYNK-${hash.toString(16).toUpperCase().padStart(8, '0')}`;
+  for (let i = 0; i < 4; i += 1) {
+    hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+    segments.push((hash >>> 0).toString(16).toUpperCase().padStart(4, '0'));
+  }
+  return `PX${segments[0].slice(-2)} - ${segments[1]} - ${segments[2]} - ${segments[3]}`;
+}
+
+function ShieldIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M8 1.5L3 3.5v4.5c0 3 2.2 5.8 5 6.5 2.8-.7 5-3.5 5-6.5V3.5L8 1.5z"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export const ProfilePage = () => {
   const { user, setUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
+  const contactGroups = useChatStore((s) => s.contactGroups);
+  const loadContactGroups = useChatStore((s) => s.loadContactGroups);
   const [name, setName] = useState(user?.name ?? '');
   const [username, setUsername] = useState(user?.username ?? '');
   const [bio, setBio] = useState(user?.bio ?? '');
@@ -33,6 +54,10 @@ export const ProfilePage = () => {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const editSectionRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    void loadContactGroups();
+  }, [loadContactGroups]);
 
   if (!user) return null;
 
@@ -45,7 +70,16 @@ export const ProfilePage = () => {
   };
 
   const contactUrl = `${window.location.origin}/contact/${user.username}`;
-  const fingerprint = deviceFingerprint(user._id);
+  const fingerprint = formatDeviceFingerprint(user._id);
+  const circleCount = contactGroups.length;
+  const circlesLabel = `${circleCount} private circle${circleCount === 1 ? '' : 's'}`;
+  const statusNote = previewUser.bio?.trim() || '—';
+  const taglineParts = [
+    previewUser.email?.trim(),
+    previewUser.bio?.trim() || 'Add a short status note in edit profile',
+  ].filter(Boolean);
+  const themeSubtitle =
+    theme === 'dark' ? 'Obsidian Night active' : 'Soft daylight active';
 
   const handleCopyContactUrl = async () => {
     try {
@@ -53,6 +87,15 @@ export const ProfilePage = () => {
       showToast('Private contact link copied!', 'success');
     } catch {
       showToast('Could not copy link automatically.', 'error');
+    }
+  };
+
+  const handleCopyFingerprint = async () => {
+    try {
+      await navigator.clipboard.writeText(fingerprint.replace(/\s/g, ''));
+      showToast('Fingerprint copied', 'success');
+    } catch {
+      showToast('Could not copy fingerprint.', 'error');
     }
   };
 
@@ -110,37 +153,37 @@ export const ProfilePage = () => {
     <main className="subpage subpage--profile-info">
       <div className="subpage__container subpage__container--wide">
         <header className="profile-info__topbar">
-          <Link to="/" className="profile-info__back" aria-label="Back to chat">
-            ←
-          </Link>
-          <h1>Profile Info</h1>
-          <Link to="/settings" className="profile-info__tab">
-            General
-          </Link>
+          <div className="profile-info__topbar-start">
+            <Link to="/" className="profile-info__back" aria-label="Back to chat">
+              ←
+            </Link>
+            <h1>Profile info</h1>
+          </div>
+          <span className="profile-info__handle-pill">@{previewUser.username}</span>
         </header>
+        <div className="profile-info__divider" role="presentation" />
 
-        <section className="profile-info__hero">
+        <section className="profile-info__hero profile-info__panel">
           <div className="profile-info__hero-main">
-            <Avatar
-              name={previewUser.name}
-              src={previewUser.profilePicture}
-              size="lg"
-              isOnline={user.isOnline}
-              showStatus
-            />
+            <div className="profile-info__avatar-wrap">
+              <Avatar
+                name={previewUser.name}
+                src={previewUser.profilePicture}
+                size="lg"
+                isOnline={user.isOnline}
+                showStatus
+              />
+            </div>
             <div className="profile-info__hero-text">
-              <h2>{previewUser.name}</h2>
-              <div className="profile-info__status-row">
-                <OnlineStatus isOnline={user.isOnline} showLabel />
-                <span className="profile-info__handle">@{previewUser.username}</span>
+              <div className="profile-info__name-row">
+                <h2>{previewUser.name}</h2>
+                <span
+                  className={`profile-info__online-pill${user.isOnline ? ' profile-info__online-pill--on' : ''}`}
+                >
+                  {user.isOnline ? 'Online' : 'Offline'}
+                </span>
               </div>
-              {previewUser.bio ? (
-                <p className="profile-info__bio">{previewUser.bio}</p>
-              ) : (
-                <p className="profile-info__bio profile-info__bio--muted">
-                  Add a short status message in edit profile.
-                </p>
-              )}
+              <p className="profile-info__tagline">{taglineParts.join(' · ')}</p>
             </div>
           </div>
           <button type="button" className="profile-info__edit-btn" onClick={scrollToEdit}>
@@ -149,7 +192,7 @@ export const ProfilePage = () => {
         </section>
 
         <div className="profile-info__grid">
-          <section className="profile-info__card">
+          <section className="profile-info__card profile-info__panel">
             <h3>Account details</h3>
             <dl className="profile-info__details">
               <div>
@@ -161,27 +204,43 @@ export const ProfilePage = () => {
                 <dd>@{previewUser.username}</dd>
               </div>
               <div>
-                <dt>Status message</dt>
-                <dd>{previewUser.bio?.trim() || '—'}</dd>
+                <dt>Status note</dt>
+                <dd>{statusNote}</dd>
               </div>
               <div>
-                <dt>Active status</dt>
-                <dd>{user.isOnline ? 'Online' : 'Offline'}</dd>
+                <dt>Active circles</dt>
+                <dd>{circlesLabel}</dd>
               </div>
             </dl>
           </section>
 
           <div className="profile-info__stack">
-            <section className="profile-info__card">
-              <h3>Encryption key</h3>
-              <p className="profile-info__card-lead">Your device safety fingerprint</p>
-              <code className="profile-info__fingerprint">{fingerprint}</code>
+            <section className="profile-info__card profile-info__panel">
+              <h3 className="profile-info__card-title">
+                <span className="profile-info__card-icon profile-info__card-icon--shield">
+                  <ShieldIcon />
+                </span>
+                Encryption key
+              </h3>
+              <p className="profile-info__card-lead">
+                Your device safety fingerprint for close-circle verification:
+              </p>
+              <button
+                type="button"
+                className="profile-info__fingerprint"
+                onClick={() => void handleCopyFingerprint()}
+                title="Copy fingerprint"
+              >
+                {fingerprint}
+              </button>
             </section>
 
-            <section className="profile-info__card profile-info__card--row">
+            <section className="profile-info__card profile-info__card--row profile-info__panel">
               <div>
                 <h3>Theme mode</h3>
-                <p className="profile-info__card-lead">Darken / lighten color</p>
+                <p className="profile-info__card-lead profile-info__card-lead--tight">
+                  {themeSubtitle}
+                </p>
               </div>
               <button type="button" className="profile-info__theme-btn" onClick={toggleTheme}>
                 Switch to {theme === 'light' ? 'Dark' : 'Light'}
@@ -190,25 +249,30 @@ export const ProfilePage = () => {
           </div>
         </div>
 
-        <section className="subpage__card">
-          <h2>Direct Contact Link</h2>
-          <div className="subpage__row">
-            <div className="subpage__row-info">
-              <strong>{contactUrl}</strong>
-              <span>Share this private link with friends — guests can sign in or register to message you.</span>
-            </div>
+        <section className="profile-info__panel profile-info__contact">
+          <h3>Direct contact link</h3>
+          <p className="profile-info__card-lead">
+            Share this private link — guests can sign in or register to message you.
+          </p>
+          <div className="profile-info__contact-row">
+            <code className="profile-info__contact-url">{contactUrl}</code>
             <button
               type="button"
-              className="subpage__btn subpage__btn--secondary"
+              className="profile-info__theme-btn"
               onClick={() => void handleCopyContactUrl()}
             >
-              Copy Link
+              Copy link
             </button>
           </div>
         </section>
 
-        <form ref={editSectionRef} className="subpage__card" id="edit-profile" onSubmit={handleSave}>
-          <h2>Edit Profile</h2>
+        <form
+          ref={editSectionRef}
+          className="profile-info__panel profile-info__edit"
+          id="edit-profile"
+          onSubmit={handleSave}
+        >
+          <h3>Edit profile</h3>
           <ErrorMessage message={error} />
 
           <div className="subpage__field">
@@ -224,7 +288,7 @@ export const ProfilePage = () => {
               <div className="profile-photo-editor__actions">
                 <button
                   type="button"
-                  className="subpage__btn subpage__btn--secondary"
+                  className="profile-info__theme-btn"
                   disabled={isUploadingAvatar || isSaving}
                   onClick={() => avatarInputRef.current?.click()}
                 >
@@ -233,7 +297,7 @@ export const ProfilePage = () => {
                 {profilePicture && (
                   <button
                     type="button"
-                    className="subpage__btn subpage__btn--secondary"
+                    className="profile-info__theme-btn"
                     disabled={isUploadingAvatar || isSaving}
                     onClick={handleRemovePhoto}
                   >
@@ -260,7 +324,7 @@ export const ProfilePage = () => {
           </div>
 
           <div className="subpage__field">
-            <label htmlFor="profile-name">Display Name</label>
+            <label htmlFor="profile-name">Display name</label>
             <input
               id="profile-name"
               type="text"
@@ -282,17 +346,18 @@ export const ProfilePage = () => {
           </div>
 
           <div className="subpage__field">
-            <label htmlFor="profile-bio">Bio</label>
+            <label htmlFor="profile-bio">Status note</label>
             <textarea
               id="profile-bio"
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
+              placeholder="At the rooftop till midnight"
             />
           </div>
 
-          <button type="submit" className="subpage__btn" disabled={isSaving || isUploadingAvatar}>
-            {isSaving ? 'Saving...' : 'Save Changes'}
+          <button type="submit" className="profile-info__edit-btn" disabled={isSaving || isUploadingAvatar}>
+            {isSaving ? 'Saving...' : 'Save changes'}
           </button>
         </form>
       </div>
