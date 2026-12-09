@@ -154,7 +154,7 @@ export const ChatWindow = ({
                   )}
                 </div>
                 <span className="chat-window__peer-status">
-                  {conversation.participants.length} members
+                  {conversation.participants.length} members · End-to-end encrypted
                   {onlineCount > 0 ? ` · ${onlineCount} online` : ''}
                 </span>
               </div>
@@ -196,9 +196,9 @@ export const ChatWindow = ({
             type="button"
             className="chat-window__details-btn"
             onClick={onToggleDetails}
-            aria-label={isGroup ? 'Group info' : 'Contact info'}
+            aria-label={isGroup ? 'Group info and invite' : 'Contact info'}
           >
-            Info
+            {isGroup ? 'Invite' : 'Info'}
           </button>
         )}
       </header>

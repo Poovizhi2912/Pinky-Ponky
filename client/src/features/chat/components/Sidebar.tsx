@@ -334,7 +334,7 @@ export const Sidebar = ({
       <header className="sidebar__header">
         <div className="sidebar__brand">
           <AppIcon/>
-          <h1 className="sidebar__title">Pynkx</h1>
+          <h1 className="sidebar__title">PYNKX</h1>
         </div>
 
         <div className="sidebar__actions">
@@ -365,16 +365,6 @@ export const Sidebar = ({
           >
             <button
               type="button"
-              className={`sidebar__people-filter-btn${peopleFilter === 'all' ? ' sidebar__people-filter-btn--active' : ''
-                }`}
-              onClick={() => handlePeopleFilterChange('all')}
-              aria-pressed={peopleFilter === 'all'}
-              title="Show all people"
-            >
-              All
-            </button>
-            <button
-              type="button"
               className={`sidebar__people-filter-btn${peopleFilter === 'recent' ? ' sidebar__people-filter-btn--active' : ''
                 }`}
               onClick={() => handlePeopleFilterChange('recent')}
@@ -382,6 +372,16 @@ export const Sidebar = ({
               title="Show people you have chatted with recently"
             >
               Recent
+            </button>
+            <button
+              type="button"
+              className={`sidebar__people-filter-btn${peopleFilter === 'all' ? ' sidebar__people-filter-btn--active' : ''
+                }`}
+              onClick={() => handlePeopleFilterChange('all')}
+              aria-pressed={peopleFilter === 'all'}
+              title="Show all people"
+            >
+              All
             </button>
             <button
               type="button"
@@ -404,15 +404,7 @@ export const Sidebar = ({
             showRecentAsConversations || showGroupsView ? ' sidebar__people--recent' : ''
           }`}
         >
-          <div className="sidebar__section-title">
-            {hasSearch
-              ? 'Search results'
-              : peopleFilter === 'recent'
-                ? 'Recent'
-                : peopleFilter === 'groups'
-                  ? 'Groups'
-                  : 'People'}
-          </div>
+          {hasSearch && <div className="sidebar__section-title">Search results</div>}
           {peopleLoading ? (
             <div className="sidebar__people-state">
               <LoadingSpinner size="sm" label={hasSearch ? 'Searching users...' : 'Loading people...'} />

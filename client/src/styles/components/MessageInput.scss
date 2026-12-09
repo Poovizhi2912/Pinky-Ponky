@@ -8,7 +8,8 @@
 .message-input-wrap {
   position: relative;
   border-top: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
+  background-color: var(--chat-panel-elevated);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .message-input__reply-preview {
@@ -52,8 +53,8 @@
 .message-input {
   display: flex;
   align-items: flex-end;
-  gap: $space-3;
-  padding: $space-3 $space-4;
+  gap: $space-2;
+  padding: $space-4 $space-5;
   &__tools {
     display: flex;
     align-items: center;

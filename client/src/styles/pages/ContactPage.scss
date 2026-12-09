@@ -3,7 +3,12 @@
 .contact-page {
   display: flex;
   flex-direction: column;
-  gap: $space-4;
+  gap: $space-5;
+
+  .profile-card--compact {
+    padding: $space-2 0 $space-4;
+    border-bottom: 1px solid var(--border-subtle);
+  }
 
   &__loading {
     display: flex;
@@ -16,17 +21,19 @@
     flex-direction: column;
     gap: $space-3;
     text-align: center;
+    padding-top: $space-2;
   }
 
   &__hint {
-    font-size: $font-size-xs;
+    font-size: $font-size-sm;
+    line-height: 1.5;
     color: var(--text-secondary);
   }
 
   &__btn {
     display: inline-block;
-    padding: $space-3 $space-4;
-    border-radius: $radius-md;
+    padding: $space-3 $space-5;
+    border-radius: $radius-full;
     background-color: var(--accent-primary);
     color: var(--text-on-accent);
     font-size: $font-size-sm;

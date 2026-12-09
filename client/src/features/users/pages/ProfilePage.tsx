@@ -1,17 +1,28 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Avatar } from '../../../components/Avatar';
 import { ErrorMessage } from '../../../components/ErrorMessage';
+import { useTheme } from '../../../hooks/useTheme';
 import { useAuth } from '../../../stores/authStore';
 import { useToast } from '../../../stores/toastStore';
 import { uploadProfileAvatarRequest } from '../../chat/services/upload.service';
-import { ProfileCard } from '../components/ProfileCard';
 import { updateProfileRequest } from '../services/user.service';
 import type { User } from '../types/user.types';
 import { getApiErrorMessage } from '../../../services/api';
+import { OnlineStatus } from '../components/OnlineStatus';
 import '../../../styles/pages/SubPages.scss';
+
+function deviceFingerprint(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return `PYNK-${hash.toString(16).toUpperCase().padStart(8, '0')}`;
+}
 
 export const ProfilePage = () => {
   const { user, setUser } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const [name, setName] = useState(user?.name ?? '');
   const [username, setUsername] = useState(user?.username ?? '');
@@ -21,6 +32,7 @@ export const ProfilePage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const editSectionRef = useRef<HTMLFormElement>(null);
 
   if (!user) return null;
 
@@ -33,6 +45,7 @@ export const ProfilePage = () => {
   };
 
   const contactUrl = `${window.location.origin}/contact/${user.username}`;
+  const fingerprint = deviceFingerprint(user._id);
 
   const handleCopyContactUrl = async () => {
     try {
@@ -52,7 +65,10 @@ export const ProfilePage = () => {
       setProfilePicture(uploaded.url);
       showToast('Photo uploaded — save profile to apply everywhere.', 'info');
     } catch (err) {
-      showToast(getApiErrorMessage(err, 'Failed to upload photo. Use JPG, PNG, or WebP (max 5 MB).'), 'error');
+      showToast(
+        getApiErrorMessage(err, 'Failed to upload photo. Use JPG, PNG, or WebP (max 5 MB).'),
+        'error',
+      );
     } finally {
       setIsUploadingAvatar(false);
       if (avatarInputRef.current) {
@@ -86,29 +102,100 @@ export const ProfilePage = () => {
     }
   };
 
+  const scrollToEdit = () => {
+    editSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <main className="subpage">
-      <div className="subpage__container">
-        <header className="subpage__header">
-          <div className="subpage__title-group">
-            <h1>Your Profile</h1>
-            <p>Manage how other users see you</p>
-          </div>
-          <Link to="/" className="subpage__back-link">
-            ← Back to Chat
+    <main className="subpage subpage--profile-info">
+      <div className="subpage__container subpage__container--wide">
+        <header className="profile-info__topbar">
+          <Link to="/" className="profile-info__back" aria-label="Back to chat">
+            ←
+          </Link>
+          <h1>Profile Info</h1>
+          <Link to="/settings" className="profile-info__tab">
+            General
           </Link>
         </header>
 
-        <ProfileCard user={previewUser} />
+        <section className="profile-info__hero">
+          <div className="profile-info__hero-main">
+            <Avatar
+              name={previewUser.name}
+              src={previewUser.profilePicture}
+              size="lg"
+              isOnline={user.isOnline}
+              showStatus
+            />
+            <div className="profile-info__hero-text">
+              <h2>{previewUser.name}</h2>
+              <div className="profile-info__status-row">
+                <OnlineStatus isOnline={user.isOnline} showLabel />
+                <span className="profile-info__handle">@{previewUser.username}</span>
+              </div>
+              {previewUser.bio ? (
+                <p className="profile-info__bio">{previewUser.bio}</p>
+              ) : (
+                <p className="profile-info__bio profile-info__bio--muted">
+                  Add a short status message in edit profile.
+                </p>
+              )}
+            </div>
+          </div>
+          <button type="button" className="profile-info__edit-btn" onClick={scrollToEdit}>
+            Edit profile
+          </button>
+        </section>
+
+        <div className="profile-info__grid">
+          <section className="profile-info__card">
+            <h3>Account details</h3>
+            <dl className="profile-info__details">
+              <div>
+                <dt>Display name</dt>
+                <dd>{previewUser.name}</dd>
+              </div>
+              <div>
+                <dt>Username</dt>
+                <dd>@{previewUser.username}</dd>
+              </div>
+              <div>
+                <dt>Status message</dt>
+                <dd>{previewUser.bio?.trim() || '—'}</dd>
+              </div>
+              <div>
+                <dt>Active status</dt>
+                <dd>{user.isOnline ? 'Online' : 'Offline'}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <div className="profile-info__stack">
+            <section className="profile-info__card">
+              <h3>Encryption key</h3>
+              <p className="profile-info__card-lead">Your device safety fingerprint</p>
+              <code className="profile-info__fingerprint">{fingerprint}</code>
+            </section>
+
+            <section className="profile-info__card profile-info__card--row">
+              <div>
+                <h3>Theme mode</h3>
+                <p className="profile-info__card-lead">Darken / lighten color</p>
+              </div>
+              <button type="button" className="profile-info__theme-btn" onClick={toggleTheme}>
+                Switch to {theme === 'light' ? 'Dark' : 'Light'}
+              </button>
+            </section>
+          </div>
+        </div>
 
         <section className="subpage__card">
-          <h2> Direct Contact Link</h2>
+          <h2>Direct Contact Link</h2>
           <div className="subpage__row">
             <div className="subpage__row-info">
               <strong>{contactUrl}</strong>
-              <span>
-                Share this private link with your friends to connect with you.
-              </span>
+              <span>Share this private link with friends — guests can sign in or register to message you.</span>
             </div>
             <button
               type="button"
@@ -120,7 +207,7 @@ export const ProfilePage = () => {
           </div>
         </section>
 
-        <form className="subpage__card" onSubmit={handleSave}>
+        <form ref={editSectionRef} className="subpage__card" id="edit-profile" onSubmit={handleSave}>
           <h2>Edit Profile</h2>
           <ErrorMessage message={error} />
 

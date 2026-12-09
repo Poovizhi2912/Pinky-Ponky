@@ -126,13 +126,21 @@ export const MessageBubble = ({
     if (message.messageType === 'gif' || message.messageType === 'image') {
       const src = resolveMediaUrl(message.content);
       return (
-        <a href={src} target="_blank" rel="noopener noreferrer" className="message-bubble__media-link">
-          <img
-            className="message-bubble__media"
-            src={src}
-            alt={message.messageType === 'gif' ? 'GIF' : 'Image'}
-          />
-        </a>
+        <div className="message-bubble__media-frame">
+          <a
+            href={src}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="message-bubble__media-link"
+          >
+            <img
+              className={`message-bubble__media${message.messageType === 'gif' ? ' message-bubble__media--gif' : ''}`}
+              src={src}
+              alt={message.messageType === 'gif' ? 'GIF' : 'Image'}
+              loading="lazy"
+            />
+          </a>
+        </div>
       );
     }
 
@@ -236,6 +244,74 @@ export const MessageBubble = ({
       </div>
     ) : null;
 
+  const isVisualMedia =
+    !message.deletedForEveryone &&
+    (message.messageType === 'image' || message.messageType === 'gif');
+
+  const meta = (
+    <div
+      className={`message-bubble__meta${isVisualMedia ? ' message-bubble__meta--below' : ''}`}
+    >
+      <span className="message-bubble__time">{formatMessageTime(message.createdAt)}</span>
+      {status && (
+        <span
+          className={`message-bubble__status message-bubble__status--${status}`}
+          aria-label={`Message ${status}`}
+        >
+          {status === 'sent' ? '✓' : '✓✓'}
+        </span>
+      )}
+    </div>
+  );
+
+  const bubble = (
+    <div
+      ref={bubbleRef}
+      className={[
+        'message-bubble',
+        isOwn ? 'message-bubble--own' : 'message-bubble--peer',
+        isVisualMedia ? 'message-bubble--media' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onContextMenu={(e) => {
+        if (!hasMenu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openMenuAtPointer(e.clientX, e.clientY);
+      }}
+    >
+      {message.replyTo && !message.deletedForEveryone && (
+        <button
+          type="button"
+          className="message-bubble__quote"
+          onClick={() => onScrollToQuoted?.(message.replyTo!.messageId)}
+        >
+          <span className="message-bubble__quote-snippet">{message.replyTo.snippet}</span>
+        </button>
+      )}
+
+      {renderBody()}
+
+      {!isVisualMedia && meta}
+
+      {hasMenu && (
+        <button
+          ref={toggleRef}
+          type="button"
+          className="message-bubble__menu-toggle"
+          onClick={() => (menuOpen ? setMenuOpen(false) : openMenu())}
+          aria-label="Message options"
+          aria-expanded={menuOpen}
+        >
+          ⋮
+        </button>
+      )}
+
+      {menu && createPortal(menu, document.body)}
+    </div>
+  );
+
   return (
     <div
       className={`message-row ${isOwn ? 'message-row--own' : 'message-row--peer'}`}
@@ -244,55 +320,16 @@ export const MessageBubble = ({
       {!isOwn && senderLabel ? (
         <span className="message-bubble__sender">{senderLabel}</span>
       ) : null}
-      <div
-        ref={bubbleRef}
-        className={`message-bubble ${isOwn ? 'message-bubble--own' : 'message-bubble--peer'}`}
-        onContextMenu={(e) => {
-          if (!hasMenu) return;
-          e.preventDefault();
-          e.stopPropagation();
-          openMenuAtPointer(e.clientX, e.clientY);
-        }}
-      >
-        {message.replyTo && !message.deletedForEveryone && (
-          <button
-            type="button"
-            className="message-bubble__quote"
-            onClick={() => onScrollToQuoted?.(message.replyTo!.messageId)}
-          >
-            <span className="message-bubble__quote-snippet">{message.replyTo.snippet}</span>
-          </button>
-        )}
-
-        {renderBody()}
-
-        <div className="message-bubble__meta">
-          <span className="message-bubble__time">{formatMessageTime(message.createdAt)}</span>
-          {status && (
-            <span
-              className={`message-bubble__status message-bubble__status--${status}`}
-              aria-label={`Message ${status}`}
-            >
-              {status === 'sent' ? '✓' : '✓✓'}
-            </span>
-          )}
+      {isVisualMedia ? (
+        <div
+          className={`message-bubble-stack ${isOwn ? 'message-bubble-stack--own' : 'message-bubble-stack--peer'}`}
+        >
+          {bubble}
+          {meta}
         </div>
-
-        {hasMenu && (
-          <button
-            ref={toggleRef}
-            type="button"
-            className="message-bubble__menu-toggle"
-            onClick={() => (menuOpen ? setMenuOpen(false) : openMenu())}
-            aria-label="Message options"
-            aria-expanded={menuOpen}
-          >
-            ⋮
-          </button>
-        )}
-
-        {menu && createPortal(menu, document.body)}
-      </div>
+      ) : (
+        bubble
+      )}
     </div>
   );
 };

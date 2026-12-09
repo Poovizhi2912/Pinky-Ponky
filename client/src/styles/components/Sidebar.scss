@@ -6,7 +6,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-surface);
+  background-color: var(--chat-sidebar-bg);
   border-right: 1px solid var(--border-subtle);
   flex-shrink: 0;
 
@@ -16,8 +16,7 @@
 
   &__header {
     height: $header-height;
-    padding: 0 $space-4;
-    border-bottom: 1px solid var(--border-subtle);
+    padding: 0 $space-5;
     @include flex-between;
     flex-shrink: 0;
   }
@@ -36,9 +35,15 @@
   }
 
   &__title {
-    font-size: $font-size-lg;
-    font-weight: 700;
-    color: var(--text-primary);
+    font-size: $font-size-md;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--accent-primary);
+  }
+
+  &__brand svg {
+    width: 32px;
+    height: 32px;
   }
 
   &__actions {
@@ -63,10 +68,8 @@
   }
 
   &__search {
-    padding: $space-3 $space-4 $space-2;
-    // display: flex;
+    padding: 0 $space-4 $space-3;
     align-items: center;
-    // gap: $space-2;
   }
 
   &__search-field {
@@ -76,34 +79,31 @@
 
   &__people-filter {
     display: flex;
-    margin-top: 0.3rem;
-    min-height: 1.8rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: $radius-full;
-    overflow: hidden;
-    background-color: var(--bg-surface-alt);
-    justify-content: space-evenly;
+    gap: $space-2;
+    margin-top: $space-3;
   }
 
   &__people-filter-btn {
-    padding: $space-1 $space-2;
-    font-size: 0.65rem;
+    flex: 1;
+    padding: $space-2 $space-3;
+    min-height: 2rem;
+    border-radius: $radius-full;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-alt);
+    font-size: $font-size-xs;
     font-weight: 600;
     line-height: 1.2;
     color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    transition: background-color $transition-fast, color $transition-fast;
+    transition: background-color $transition-fast, color $transition-fast, border-color $transition-fast;
 
     &:hover:not(&--active) {
       background-color: var(--bg-hover);
       color: var(--text-primary);
-      border-radius: $radius-full;
     }
 
     &--active {
-      border-radius: $radius-full;
       background-color: var(--accent-primary);
+      border-color: var(--accent-primary);
       color: var(--text-on-accent);
     }
   }
@@ -117,22 +117,19 @@
   }
 
   &__people {
-    padding: $space-2 $space-4;
-    border-bottom: 1px solid var(--border-subtle);
-    max-height: 220px;
-    overflow-y: auto;
+    padding: $space-1 $space-3;
     flex-shrink: 0;
+    overflow-y: auto;
     @include custom-scrollbar;
 
-    &--directory {
-      max-height: 280px;
+    &--directory:not(&--recent) {
+      max-height: 200px;
     }
 
     &--recent {
       flex: 1;
       max-height: none;
       min-height: 0;
-      border-bottom: none;
     }
   }
 
@@ -311,7 +308,7 @@
 
   &__footer {
     padding: $space-3 $space-4;
-    border-top: 1px solid var(--border-subtle);
+    padding-bottom: calc(#{$space-3} + env(safe-area-inset-bottom, 0px));
     flex-shrink: 0;
   }
 
@@ -319,8 +316,10 @@
     display: flex;
     align-items: center;
     gap: $space-3;
-    padding: $space-2;
-    border-radius: $radius-md;
+    padding: $space-2 $space-3;
+    border-radius: $radius-full;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-alt);
     color: inherit;
     transition: background-color $transition-fast;
 
