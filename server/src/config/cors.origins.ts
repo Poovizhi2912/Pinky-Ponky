@@ -19,11 +19,9 @@ export const getAllowedOrigins = (): string[] => {
     .map(normalizeOrigin)
     .filter(Boolean);
 
-  if (env.nodeEnv === 'production') {
-    for (const origin of PRODUCTION_FRONTEND_ORIGINS) {
-      if (!origins.includes(origin)) {
-        origins.push(origin);
-      }
+  for (const origin of PRODUCTION_FRONTEND_ORIGINS) {
+    if (!origins.includes(origin)) {
+      origins.push(origin);
     }
   }
 

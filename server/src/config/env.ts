@@ -20,7 +20,7 @@ const getEnvVar = (key: string, fallback?: string): string => {
 };
 
 export const env: EnvConfig = {
-  nodeEnv: getEnvVar('NODE_ENV', 'development'),
+  nodeEnv: getEnvVar('NODE_ENV', 'development').trim().toLowerCase(),
   port: Number(getEnvVar('PORT', '5000')),
   mongoUri: getEnvVar('MONGODB_URI'),
   jwtSecret: getEnvVar('JWT_SECRET'),
